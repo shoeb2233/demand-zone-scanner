@@ -4,13 +4,13 @@ import time
 import datetime
 import gzip
 import json
+import threading
 import pandas as pd
 import concurrent.futures
 from io import BytesIO
 from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 from openpyxl.formatting.rule import CellIsRule
-from openpyxl.worksheet.table import Table, TableStyleInfo
 
 # --- PAGE CONFIG ---
 st.set_page_config(
@@ -52,11 +52,6 @@ else:
 # --- PRO WEBSITE UI STYLING ---
 st.markdown(f"""
 <style>
-    /* =========================================================
-       SHOEB INSTITUTIONAL TERMINAL — PROFESSIONAL UI LAYER
-       UI/CSS ONLY. Scanner/data/zone logic is untouched.
-       ========================================================= */
-
     :root {{
         --bg: {bg_color};
         --sidebar: {sidebar_bg};
@@ -70,7 +65,6 @@ st.markdown(f"""
         --danger: #f87171;
     }}
 
-    /* ---------- GLOBAL APP ---------- */
     .stApp {{
         background:
             radial-gradient(circle at 78% 8%, rgba(56,189,248,.075), transparent 26%),
@@ -105,7 +99,6 @@ st.markdown(f"""
         display: none;
     }}
 
-    /* ---------- SIDEBAR ---------- */
     section[data-testid="stSidebar"] {{
         background:
             linear-gradient(180deg, rgba(15,23,42,.98) 0%, rgba(7,12,22,.99) 100%);
@@ -173,7 +166,6 @@ st.markdown(f"""
         margin-top: .15rem;
     }}
 
-    /* ---------- PREMIUM BUTTONS ---------- */
     section[data-testid="stSidebar"] .stButton > button {{
         width: 100%;
         min-height: 44px;
@@ -209,7 +201,6 @@ st.markdown(f"""
         box-shadow: 0 14px 34px rgba(37,99,235,.35);
     }}
 
-    /* ---------- MAIN HEADER ---------- */
     .terminal-header {{
         position: relative;
         overflow: hidden;
@@ -269,7 +260,6 @@ st.markdown(f"""
         letter-spacing: .015em;
     }}
 
-    /* ---------- METRIC CARDS ---------- */
     .premium-card {{
         position: relative;
         overflow: hidden;
@@ -304,7 +294,6 @@ st.markdown(f"""
         border-radius: 50%;
     }}
 
-    /* ---------- ALERTS / DOWNLOAD / PROGRESS ---------- */
     [data-testid="stAlert"] {{
         border-radius: 12px !important;
         border: 1px solid rgba(56,189,248,.16) !important;
@@ -363,6 +352,37 @@ st.markdown(f"""
 
 # --- PERMANENT HARDCODED TOKEN ---
 GLOBAL_TOKEN = "eyJ0eXAiOiJKV1QiLCJrZXlfaWQiOiJza192MS4wIiwiYWxnIjoiSFMyNTYifQ.eyJzdWIiOiJIVTU0OTgiLCJqdGkiOiI2YTc5OGU2ZTBmZDM2ODI2MDg5NTJiNmQiLCJpc011bHRpQ2xpZW50IjpmYWxzZSwiaXNQbHVzUGxhbiI6dHJ1ZSwiaXNFeHRlbmRlZCI6dHJ1ZSwiaWF0IjoxNzg2MzUxMjE0LCJpc3MiOiJ1ZGFwaS1nYXRld2F5LXNlcnZpY2UiLCJleHAiOjE4MTc5MzUyMDB9.yXDWPFJwNAyTlQGzf_olWHdxxwG6q4blw1j0037WjQs"
+
+# Thread-local persistent HTTP session for fast connection pooling without SSL overhead
+_thread_local = threading.local()
+
+def get_http_session():
+    if not hasattr(_thread_local, "session"):
+        session = requests.Session()
+        session.headers.update({
+            'Accept': 'application/json',
+            'Authorization': f'Bearer {GLOBAL_TOKEN}'
+        })
+        _thread_local.session = session
+    return _thread_local.session
+
+def safe_api_get(url, timeout=10, retries=2):
+    session = get_http_session()
+    for attempt in range(retries + 1):
+        try:
+            time.sleep(0.035)
+            response = session.get(url, timeout=timeout)
+            if response.status_code == 200:
+                return response.json()
+            elif response.status_code == 429:
+                # Rate limit protection: wait briefly and retry so NO stock is missed
+                time.sleep(0.45 * (attempt + 1))
+            else:
+                break
+        except Exception:
+            if attempt < retries:
+                time.sleep(0.2)
+    return None
 
 @st.cache_data
 def get_nifty_500_instruments():
@@ -497,8 +517,91 @@ def get_nifty_500_instruments():
     return final_instruments if final_instruments else [("RELIANCE", "NSE_EQ|INE002A01018"), ("TCS", "NSE_EQ|INE467B01029")]
 
 
-def get_upstox_historical_candles(instrument_key, interval):
-    to_date = datetime.date.today().isoformat()
+def fetch_monthly_base_df(instrument_key):
+    """
+    Fetches full monthly history (2000 to today) once per stock so it can be reused
+    for month, 3month, 6month, and 12month (including HTF confluence) without duplicate API calls.
+    """
+    today_date = datetime.date.today()
+    all_raw_candles = []
+    chunk_end = today_date
+    earliest_limit = datetime.date(2000, 1, 1)
+
+    while chunk_end > earliest_limit:
+        chunk_start = max(earliest_limit, chunk_end - datetime.timedelta(days=3600))
+        url = f"https://api.upstox.com/v2/historical-candle/{instrument_key}/month/{chunk_end.isoformat()}/{chunk_start.isoformat()}"
+        data = safe_api_get(url, timeout=10, retries=2)
+        candles = data.get('data', {}).get('candles', []) if (data and data.get('data')) else []
+        if not candles:
+            break
+        all_raw_candles.extend(candles)
+        chunk_end = chunk_start - datetime.timedelta(days=1)
+
+    if not all_raw_candles:
+        return None
+
+    df = pd.DataFrame(all_raw_candles, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'oi'])
+    ts_parsed = pd.to_datetime(df['timestamp'])
+    if ts_parsed.dt.tz is None:
+        ts_ist = ts_parsed.dt.tz_localize('Asia/Kolkata')
+    else:
+        ts_ist = ts_parsed.dt.tz_convert('Asia/Kolkata')
+
+    df['dt'] = ts_ist.dt.tz_localize(None)
+    df['ym'] = df['dt'].dt.to_period('M')
+    df = df.sort_values('dt').drop_duplicates(subset=['ym'], keep='last')
+    return df
+
+
+def build_candles_from_monthly_df(df, interval, include_timestamp=False):
+    if df is None or df.empty:
+        return []
+
+    if interval == "month":
+        if include_timestamp:
+            return [
+                [str(row['timestamp']), float(row['open']), float(row['high']), float(row['low']), float(row['close']), float(row['volume'])]
+                for _, row in df.iterrows()
+            ]
+        return df[['open', 'high', 'low', 'close', 'volume']].astype(float).values.tolist()
+
+    req_months = int(interval.replace("month", ""))
+    work_df = df.copy()
+    work_df['year'] = work_df['dt'].dt.year
+    work_df['period_idx'] = (work_df['dt'].dt.month - 1) // req_months
+
+    grouped = work_df.groupby(['year', 'period_idx'], as_index=False).agg(
+        timestamp=('timestamp', 'first'),
+        open=('open', 'first'),
+        high=('high', 'max'),
+        low=('low', 'min'),
+        close=('close', 'last'),
+        volume=('volume', 'sum'),
+        month_count=('ym', 'count')
+    ).sort_values(['year', 'period_idx'])
+
+    if len(grouped) > 1 and grouped.iloc[0]['month_count'] < req_months:
+        grouped = grouped.iloc[1:]
+
+    if include_timestamp:
+        return [
+            [str(row['timestamp']), float(row['open']), float(row['high']), float(row['low']), float(row['close']), float(row['volume'])]
+            for _, row in grouped.iterrows()
+        ]
+    return grouped[['open', 'high', 'low', 'close', 'volume']].astype(float).values.tolist()
+
+
+def get_upstox_historical_candles(instrument_key, interval, include_timestamp=False, monthly_cache=None):
+    if interval in ["month", "3month", "6month", "12month"]:
+        base_df = monthly_cache.get("df") if monthly_cache is not None else None
+        if base_df is None:
+            base_df = fetch_monthly_base_df(instrument_key)
+            if monthly_cache is not None:
+                monthly_cache["df"] = base_df
+        return build_candles_from_monthly_df(base_df, interval, include_timestamp=include_timestamp)
+
+    today_date = datetime.date.today()
+    to_date = today_date.isoformat()
     api_interval = interval
     is_resampled = False
     resample_rule = ""
@@ -509,47 +612,106 @@ def get_upstox_historical_candles(instrument_key, interval):
             api_interval = "1minute"
             is_resampled = True
             resample_rule = f"{mins}min"
-            from_date = (datetime.date.today() - datetime.timedelta(days=15)).isoformat()
+            from_date = (today_date - datetime.timedelta(days=15)).isoformat()
         else:
-            from_date = (datetime.date.today() - datetime.timedelta(days=10)).isoformat()
+            from_date = (today_date - datetime.timedelta(days=10)).isoformat()
     elif interval in ["30minute", "60minute", "day"]:
-        from_date = (datetime.date.today() - datetime.timedelta(days=180)).isoformat()
-    elif interval == "month":
-        # Upstox supports up to 10 years of monthly candles
-        from_date = (datetime.date.today() - datetime.timedelta(days=3650)).isoformat()
+        from_date = (today_date - datetime.timedelta(days=180)).isoformat()
     else:
-        from_date = (datetime.date.today() - datetime.timedelta(days=730)).isoformat()
-        
+        from_date = (today_date - datetime.timedelta(days=730)).isoformat()
+
     url = f"https://api.upstox.com/v2/historical-candle/{instrument_key}/{api_interval}/{to_date}/{from_date}"
-    headers = {'Accept': 'application/json', 'Authorization': f'Bearer {GLOBAL_TOKEN}'}
-    
-    try:
-        time.sleep(0.08)
-        response = requests.get(url, headers=headers, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            if 'data' in data and data['data'] and 'candles' in data['data']:
-                raw_candles = data['data']['candles']
-                if not raw_candles:
-                    return []
-                if is_resampled:
-                    df = pd.DataFrame(raw_candles, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'oi'])
-                    df['timestamp'] = pd.to_datetime(df['timestamp'])
-                    df.set_index('timestamp', inplace=True)
-                    df = df.sort_index()
-                    resampled = df.resample(resample_rule).agg({
-                        'open': 'first',
-                        'high': 'max',
-                        'low': 'min',
-                        'close': 'last',
-                        'volume': 'sum'
-                    }).dropna()
-                    return resampled[['open', 'high', 'low', 'close', 'volume']].values.tolist()
-                else:
-                    return [[float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5])] for c in reversed(raw_candles)]
-    except Exception:
-        pass
+    data = safe_api_get(url, timeout=10, retries=2)
+
+    if data and 'data' in data and data['data'] and 'candles' in data['data']:
+        raw_candles = data['data']['candles']
+        if not raw_candles:
+            return []
+        if is_resampled:
+            df = pd.DataFrame(raw_candles, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'oi'])
+            df['timestamp'] = pd.to_datetime(df['timestamp'])
+            df.set_index('timestamp', inplace=True)
+            df = df.sort_index()
+            resampled = df.resample(resample_rule).agg({
+                'open': 'first',
+                'high': 'max',
+                'low': 'min',
+                'close': 'last',
+                'volume': 'sum'
+            }).dropna()
+            if include_timestamp:
+                return [
+                    [idx.isoformat(), float(row['open']), float(row['high']), float(row['low']), float(row['close']), float(row['volume'])]
+                    for idx, row in resampled.iterrows()
+                ]
+            return resampled[['open', 'high', 'low', 'close', 'volume']].values.tolist()
+        else:
+            if include_timestamp:
+                return [[str(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5])] for c in reversed(raw_candles)]
+            return [[float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5])] for c in reversed(raw_candles)]
     return []
+
+
+def filter_closed_candles(candles_with_ts, interval):
+    """
+    Removes the running (incomplete) candle across ALL timeframes
+    (12M, 6M, 3M, Monthly, Weekly, Daily, and Intraday minutes) so zones are ONLY
+    detected from fully closed candles.
+    """
+    if not candles_with_ts:
+        return [], None
+
+    ist_tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    now_ist = datetime.datetime.now(ist_tz)
+    today = now_ist.date()
+
+    last_candle = candles_with_ts[-1]
+    last_ts = pd.to_datetime(last_candle[0])
+    if last_ts.tzinfo is None:
+        last_ts = last_ts.tz_localize(ist_tz)
+    else:
+        last_ts = last_ts.tz_convert(ist_tz)
+
+    last_dt = last_ts.date()
+
+    if interval == "12month":
+        if last_dt.year == today.year:
+            return candles_with_ts[:-1], last_candle
+
+    elif interval == "6month":
+        last_half = (last_dt.month - 1) // 6
+        today_half = (today.month - 1) // 6
+        if last_dt.year == today.year and last_half == today_half:
+            return candles_with_ts[:-1], last_candle
+
+    elif interval == "3month":
+        last_quarter = (last_dt.month - 1) // 3
+        today_quarter = (today.month - 1) // 3
+        if last_dt.year == today.year and last_quarter == today_quarter:
+            return candles_with_ts[:-1], last_candle
+
+    elif interval == "month":
+        if last_dt.year == today.year and last_dt.month == today.month:
+            return candles_with_ts[:-1], last_candle
+
+    elif interval == "week":
+        last_iso = last_dt.isocalendar()
+        today_iso = today.isocalendar()
+        if last_iso[0] == today_iso[0] and last_iso[1] == today_iso[1]:
+            return candles_with_ts[:-1], last_candle
+
+    elif interval == "day":
+        market_close_time = now_ist.replace(hour=15, minute=30, second=0, microsecond=0)
+        if last_dt == today and now_ist < market_close_time:
+            return candles_with_ts[:-1], last_candle
+
+    elif "minute" in interval:
+        mins = int(interval.replace("minute", ""))
+        candle_end_time = last_ts + datetime.timedelta(minutes=mins)
+        if now_ist < candle_end_time:
+            return candles_with_ts[:-1], last_candle
+
+    return candles_with_ts, None
 
 
 def classify_candle(open_price, high_price, low_price, close_price):
@@ -567,9 +729,9 @@ def classify_candle(open_price, high_price, low_price, close_price):
         return ("Green Strong" if is_green else "Red Strong"), body_percentage
 
 
-def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_tf=False):
+def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_tf=False, running_candle=None):
     zones = []
-    if not candles_data or len(candles_data) < 7: 
+    if not candles_data or len(candles_data) < 3: 
         return zones
 
     i = 0
@@ -617,6 +779,10 @@ def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_t
                                 is_tested = True
                                 break
                         
+                        if not is_tested and running_candle is not None:
+                            if running_candle[2] <= proximal:
+                                is_tested = True
+
                         if not is_tested:
                             pattern = "DBR" if "Red" in t_in else "RBR"
                             zones.append({
@@ -646,6 +812,10 @@ def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_t
                             if f_candle[1] >= proximal:
                                 is_tested = True
                                 break
+
+                        if not is_tested and running_candle is not None:
+                            if running_candle[1] >= proximal:
+                                is_tested = True
                         
                         if not is_tested:
                             pattern = "RBD" if "Green" in t_in else "DBD"
@@ -669,16 +839,22 @@ def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_t
 def scan_stock(symbol, key, interval, scan_type, marking_style):
     results = []
     try:
-        raw_data = get_upstox_historical_candles(key, interval)
-        if not raw_data or len(raw_data) < 7:
+        monthly_cache = {}
+        raw_data_ts = get_upstox_historical_candles(key, interval, include_timestamp=True, monthly_cache=monthly_cache)
+        if not raw_data_ts or len(raw_data_ts) < 3:
             return results
 
-        ltf_candles = [[c[0], c[1], c[2], c[3]] for c in raw_data]
-        volumes = [c[4] for c in raw_data]
-
-        cmp_price = ltf_candles[-1][3]
-        prev_close = ltf_candles[-2][3]
+        cmp_price = raw_data_ts[-1][4]
+        prev_close = raw_data_ts[-2][4]
         change_pct = ((cmp_price - prev_close) / prev_close) * 100 if prev_close > 0 else 0.0
+
+        closed_data_ts, running_candle_ts = filter_closed_candles(raw_data_ts, interval)
+        if len(closed_data_ts) < 3:
+            return results
+
+        ltf_candles = [[c[1], c[2], c[3], c[4]] for c in closed_data_ts]
+        running_ohlc = [running_candle_ts[1], running_candle_ts[2], running_candle_ts[3], running_candle_ts[4]] if running_candle_ts else None
+        volumes = [c[5] for c in closed_data_ts]
 
         vol_series = pd.Series(volumes)
         if len(vol_series) >= 21:
@@ -688,25 +864,49 @@ def scan_stock(symbol, key, interval, scan_type, marking_style):
         else:
             rvol = 1.0
 
-        ltf_zones = extract_zones(ltf_candles, scan_type, marking_style, cmp_price, is_higher_tf=False)
+        ltf_zones = extract_zones(
+            ltf_candles,
+            scan_type,
+            marking_style,
+            cmp_price,
+            is_higher_tf=False,
+            running_candle=running_ohlc
+        )
 
         htf_map = {
-            "1minute": "5minute", "5minute": "30minute", "15minute": "60minute",
-            "30minute": "day", "60minute": "day", "day": "week", "week": "month"
+            "1minute": "5minute",
+            "5minute": "30minute",
+            "15minute": "60minute",
+            "30minute": "day",
+            "60minute": "day",
+            "day": "week",
+            "week": "month",
+            "month": "3month",
+            "3month": "6month",
+            "6month": "12month"
         }
         htf_interval = htf_map.get(interval, None)
 
         if htf_interval:
-            htf_raw = get_upstox_historical_candles(key, htf_interval)
-            htf_candles = [[c[0], c[1], c[2], c[3]] for c in htf_raw] if htf_raw else []
-            htf_zones = extract_zones(htf_candles, scan_type, marking_style, cmp_price, is_higher_tf=True) if htf_candles else []
+            htf_raw_ts = get_upstox_historical_candles(key, htf_interval, include_timestamp=True, monthly_cache=monthly_cache)
+            htf_closed_ts, htf_running_ts = filter_closed_candles(htf_raw_ts, htf_interval) if htf_raw_ts else ([], None)
+            htf_candles = [[c[1], c[2], c[3], c[4]] for c in htf_closed_ts]
+            htf_running_ohlc = [htf_running_ts[1], htf_running_ts[2], htf_running_ts[3], htf_running_ts[4]] if htf_running_ts else None
+            htf_zones = extract_zones(
+                htf_candles,
+                scan_type,
+                marking_style,
+                cmp_price,
+                is_higher_tf=True,
+                running_candle=htf_running_ohlc
+            ) if htf_candles else []
         else:
             htf_zones = []
 
         stock_zones = []
         for z in ltf_zones:
-            if interval == "month":
-                htf_status = "🟢 Top-Tier Timeframe (Monthly)"
+            if interval == "12month":
+                htf_status = "🟢 Top-Tier Timeframe (Yearly)"
             else:
                 htf_aligned = False
                 for hz in htf_zones:
@@ -781,7 +981,7 @@ with st.sidebar:
     marking_style = st.radio("Zone Marking Style", ["Body to Wick", "Wick to Wick"])
     st.markdown("<br>", unsafe_allow_html=True)
     
-    tf_options = ["1minute", "5minute", "15minute", "30minute", "60minute", "day", "week", "month", "Custom Minute"]
+    tf_options = ["1minute", "5minute", "15minute", "30minute", "60minute", "day", "week", "month", "3month", "6month", "12month", "Custom Minute"]
     selected_tf_choice = st.selectbox("Select Timeframe", tf_options, index=7)
     
     if selected_tf_choice == "Custom Minute":
@@ -814,7 +1014,7 @@ if scan_button:
     progress_bar = st.progress(0)
     total = len(instruments) if instruments else 1
     
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
         futures = {executor.submit(scan_stock, sym, key, selected_tf, scan_type, marking_style): sym for sym, key in instruments}
         
         completed = 0
@@ -829,7 +1029,7 @@ if scan_button:
                         if r["Distance (%)"] <= max_distance_pct
                     ]
 
-                    if only_htf and selected_tf != "month":
+                    if only_htf and selected_tf != "12month":
                         filtered_res = [
                             r for r in filtered_res
                             if "HTF Aligned" in r["HTF Status"]
@@ -1071,12 +1271,19 @@ if scan_button:
         st.components.v1.html(table_html, height=620, scrolling=False)
         
         st.markdown("<br>", unsafe_allow_html=True)
-        csv_columns = [
+        # HTF Status moved to the very end (Column L) for clean compact viewing
+        export_columns = [
             "Symbol", "Zone", "Pattern", "Base Size", "Timeframe",
-            "HTF Status", "Proximal", "Distal", "CMP", "Distance (%)", "Change (%)", "RVOL"
+            "Proximal", "Distal", "CMP", "Distance (%)", "Change (%)", "RVOL", "HTF Status"
         ]
 
-        report_df = df[csv_columns].copy()
+        report_df = df[export_columns].copy()
+        report_df["HTF Status"] = (
+            report_df["HTF Status"]
+            .str.replace("🟢 ", "", regex=False)
+            .str.replace("⚪ ", "", regex=False)
+        )
+
         csv = report_df.to_csv(index=False, encoding='utf-8-sig').encode('utf-8-sig')
 
         col_csv, col_excel = st.columns(2)
@@ -1104,20 +1311,20 @@ if scan_button:
         workbook = load_workbook(excel_buffer)
         worksheet = workbook["Institutional Report"]
 
-        worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(csv_columns))
+        worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(export_columns))
         title_cell = worksheet.cell(row=1, column=1)
-        title_cell.value = "⚡ SHOEB INSTITUTIONAL TERMINAL — INSTITUTIONAL ZONE REPORT"
+        title_cell.value = "SHOEB INSTITUTIONAL TERMINAL — INSTITUTIONAL ZONE REPORT"
         title_cell.font = Font(
             name="Calibri",
-            size=16,
+            size=14,
             bold=True,
             color="FFFFFF"
         )
         title_cell.fill = PatternFill("solid", fgColor="0F172A")
-        title_cell.alignment = Alignment(horizontal="left", vertical="center")
-        worksheet.row_dimensions[1].height = 30
+        title_cell.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+        worksheet.row_dimensions[1].height = 28
 
-        worksheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(csv_columns))
+        worksheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(export_columns))
         meta_cell = worksheet.cell(row=2, column=1)
         meta_cell.value = f"Timeframe: {selected_tf.upper()}   |   Total Zones: {len(report_df)}"
         meta_cell.font = Font(
@@ -1126,12 +1333,11 @@ if scan_button:
             bold=True,
             color="CBD5E1"
         )
-        meta_cell.fill = PatternFill("solid", fgColor="111827")
-        meta_cell.alignment = Alignment(horizontal="left", vertical="center")
-        worksheet.row_dimensions[2].height = 21
+        meta_cell.fill = PatternFill("solid", fgColor="1E293B")
+        meta_cell.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+        worksheet.row_dimensions[2].height = 20
 
-        for cell in worksheet[3]:
-            cell.fill = PatternFill("solid", fgColor="FFFFFF")
+        worksheet.row_dimensions[3].height = 8
 
         header_fill = PatternFill("solid", fgColor="172554")
         header_font = Font(
@@ -1140,7 +1346,10 @@ if scan_button:
             bold=True,
             color="FFFFFF"
         )
-        thin_border = Border(
+        cell_border = Border(
+            left=Side(style="thin", color="E2E8F0"),
+            right=Side(style="thin", color="E2E8F0"),
+            top=Side(style="thin", color="E2E8F0"),
             bottom=Side(style="thin", color="CBD5E1")
         )
 
@@ -1149,81 +1358,84 @@ if scan_button:
             cell.font = header_font
             cell.alignment = Alignment(
                 horizontal="center",
-                vertical="center"
+                vertical="center",
+                wrap_text=False
             )
-            cell.border = thin_border
+            cell.border = cell_border
 
         worksheet.row_dimensions[4].height = 24
 
         last_row = 4 + len(report_df)
-        last_col_letter = chr(64 + len(csv_columns))
+        last_col_letter = chr(64 + len(export_columns))
 
-        if len(report_df) > 0:
-            table_ref = f"A4:{last_col_letter}{last_row}"
-            excel_table = Table(
-                displayName="InstitutionalZoneReport",
-                ref=table_ref
-            )
-            table_style = TableStyleInfo(
-                name="TableStyleMedium2",
-                showFirstColumn=False,
-                showLastColumn=False,
-                showRowStripes=True,
-                showColumnStripes=False
-            )
-            excel_table.tableStyleInfo = table_style
-            worksheet.add_table(excel_table)
-
+        # Compact, screen-fitted column widths so all numbers stay close together
         widths = {
-            "A": 18,   # Symbol
-            "B": 18,   # Zone
-            "C": 12,   # Pattern
-            "D": 10,   # Base Size
-            "E": 13,   # Timeframe
-            "F": 25,   # HTF Status
-            "G": 14,   # Proximal
-            "H": 14,   # Distal
-            "I": 14,   # CMP
-            "J": 14,   # Distance %
-            "K": 14,   # Change %
-            "L": 10    # RVOL
+            "A": 14.5,  # Symbol
+            "B": 13.5,  # Zone
+            "C": 8.5,   # Pattern
+            "D": 9.5,   # Base Size
+            "E": 10.5,  # Timeframe
+            "F": 12.0,  # Proximal
+            "G": 12.0,  # Distal
+            "H": 12.0,  # CMP
+            "I": 11.5,  # Distance (%)
+            "J": 11.0,  # Change (%)
+            "K": 8.5,   # RVOL
+            "L": 24.0   # HTF Status (moved to last column)
         }
 
         for col_letter, width in widths.items():
             worksheet.column_dimensions[col_letter].width = width
 
         worksheet.freeze_panes = "A5"
-        worksheet.sheet_view.showGridLines = False
-        worksheet.auto_filter.ref = f"A4:{last_col_letter}{last_row}"
+        worksheet.sheet_view.showGridLines = True
+        if len(report_df) > 0:
+            worksheet.auto_filter.ref = f"A4:{last_col_letter}{last_row}"
+
+        zebra_fill = PatternFill("solid", fgColor="F8FAFC")
+        white_fill = PatternFill("solid", fgColor="FFFFFF")
+        default_font = Font(name="Calibri", size=10, color="0F172A")
 
         for row in range(5, last_row + 1):
-            worksheet.cell(row=row, column=1).alignment = Alignment(horizontal="left")
-            worksheet.cell(row=row, column=2).alignment = Alignment(horizontal="left")
-            worksheet.cell(row=row, column=3).alignment = Alignment(horizontal="center")
-            worksheet.cell(row=row, column=4).alignment = Alignment(horizontal="center")
-            worksheet.cell(row=row, column=5).alignment = Alignment(horizontal="center")
-            worksheet.cell(row=row, column=6).alignment = Alignment(horizontal="left")
+            worksheet.row_dimensions[row].height = 20
+            row_fill = zebra_fill if row % 2 == 1 else white_fill
 
-            for col in [7, 8, 9]:
+            for col_idx in range(1, len(export_columns) + 1):
+                c = worksheet.cell(row=row, column=col_idx)
+                c.fill = row_fill
+                c.font = default_font
+                c.border = cell_border
+
+            worksheet.cell(row=row, column=1).alignment = Alignment(horizontal="left", vertical="center")
+            worksheet.cell(row=row, column=1).font = Font(name="Calibri", size=10, bold=True, color="0F172A")
+
+            worksheet.cell(row=row, column=2).alignment = Alignment(horizontal="center", vertical="center")
+            worksheet.cell(row=row, column=3).alignment = Alignment(horizontal="center", vertical="center")
+            worksheet.cell(row=row, column=4).alignment = Alignment(horizontal="center", vertical="center")
+            worksheet.cell(row=row, column=5).alignment = Alignment(horizontal="center", vertical="center")
+
+            for col in [6, 7, 8]:
                 worksheet.cell(row=row, column=col).number_format = '₹ #,##0.00'
-                worksheet.cell(row=row, column=col).alignment = Alignment(horizontal="right")
+                worksheet.cell(row=row, column=col).alignment = Alignment(horizontal="right", vertical="center")
 
-            worksheet.cell(row=row, column=10).number_format = '0.00"%"'
-            worksheet.cell(row=row, column=10).alignment = Alignment(horizontal="right")
+            worksheet.cell(row=row, column=9).number_format = '0.00"%"'
+            worksheet.cell(row=row, column=9).alignment = Alignment(horizontal="right", vertical="center")
 
-            worksheet.cell(row=row, column=11).number_format = '+0.00"%" ; -0.00"%" ; 0.00"%"'
-            worksheet.cell(row=row, column=11).alignment = Alignment(horizontal="right")
+            worksheet.cell(row=row, column=10).number_format = '+0.00"%" ; -0.00"%" ; 0.00"%"'
+            worksheet.cell(row=row, column=10).alignment = Alignment(horizontal="right", vertical="center")
 
-            worksheet.cell(row=row, column=12).number_format = '0.00"x"'
-            worksheet.cell(row=row, column=12).alignment = Alignment(horizontal="right")
+            worksheet.cell(row=row, column=11).number_format = '0.00"x"'
+            worksheet.cell(row=row, column=11).alignment = Alignment(horizontal="right", vertical="center")
+
+            worksheet.cell(row=row, column=12).alignment = Alignment(horizontal="left", vertical="center")
 
         green_fill = PatternFill("solid", fgColor="DCFCE7")
-        green_font = Font(color="166534", bold=True)
+        green_font = Font(name="Calibri", size=10, color="166534", bold=True)
         red_fill = PatternFill("solid", fgColor="FEE2E2")
-        red_font = Font(color="991B1B", bold=True)
+        red_font = Font(name="Calibri", size=10, color="991B1B", bold=True)
 
         if len(report_df) > 0:
-            change_range = f"K5:K{last_row}"
+            change_range = f"J5:J{last_row}"
             worksheet.conditional_formatting.add(
                 change_range,
                 CellIsRule(
@@ -1260,6 +1472,16 @@ if scan_button:
                     size=10,
                     bold=True,
                     color="B91C1C"
+                )
+
+            htf_cell = worksheet.cell(row=row, column=12)
+            htf_text = str(htf_cell.value or "")
+            if "A+" in htf_text or "Top-Tier" in htf_text:
+                htf_cell.font = Font(
+                    name="Calibri",
+                    size=10,
+                    bold=True,
+                    color="0369A1"
                 )
 
         worksheet.sheet_properties.pageSetUpPr.fitToPage = True
