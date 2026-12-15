@@ -385,6 +385,16 @@ def safe_api_get(url, timeout=10, retries=2):
     return None
 
 @st.cache_data
+def get_upstox_nse_master():
+    upstox_url = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+    try:
+        response = requests.get(upstox_url, timeout=30)
+        response.raise_for_status()
+        return json.loads(gzip.decompress(response.content).decode("utf-8"))
+    except Exception:
+        return []
+
+@st.cache_data
 def get_nifty_500_instruments():
     nifty500_urls = [
         "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv",
@@ -461,13 +471,7 @@ def get_nifty_500_instruments():
             unique_constituents.append(item)
             seen_symbols.add(symbol)
 
-    upstox_url = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
-    try:
-        response = requests.get(upstox_url, timeout=30)
-        response.raise_for_status()
-        instruments = json.loads(gzip.decompress(response.content).decode("utf-8"))
-    except Exception:
-        instruments = []
+    instruments = get_upstox_nse_master()
 
     isin_to_key = {}
     symbol_to_key = {}
@@ -515,6 +519,74 @@ def get_nifty_500_instruments():
             seen_keys.add(instrument_key)
 
     return final_instruments if final_instruments else [("RELIANCE", "NSE_EQ|INE002A01018"), ("TCS", "NSE_EQ|INE467B01029")]
+
+
+@st.cache_data
+def get_all_nse_sectors_and_thematic():
+    """
+    Fetches ALL NSE Sectoral & Thematic Indices (Core + Thematic Sectors)
+    from Upstox NSE_INDEX master so every sector index can be scanned just like stocks.
+    """
+    exclude_broad = {
+        "NIFTY 50", "NIFTY NEXT 50", "NIFTY 100", "NIFTY 200", "NIFTY 500",
+        "NIFTY MIDCAP 50", "NIFTY MIDCAP 100", "NIFTY MIDCAP 150",
+        "NIFTY SMLCAP 50", "NIFTY SMLCAP 100", "NIFTY SMLCAP 250",
+        "NIFTY MIDSML 400", "NIFTY LARGEMID250", "NIFTY TOTAL MKT",
+        "NIFTY MICROCAP250", "INDIA VIX", "NIFTY50 TR 2X LEV", "NIFTY50 TR 1X INV",
+        "NIFTY50 PR 2X LEV", "NIFTY50 PR 1X INV", "NIFTY50 DIV POINT"
+    }
+
+    instruments = get_upstox_nse_master()
+    sector_list = []
+    seen_keys = set()
+
+    for inst in instruments:
+        if inst.get("segment") == "NSE_INDEX" and inst.get("instrument_key"):
+            raw_name = str(inst.get("name") or inst.get("trading_symbol") or "").strip()
+            upper_name = raw_name.upper()
+            key = inst.get("instrument_key")
+            if upper_name.startswith("NIFTY") and upper_name not in exclude_broad and "VIX" not in upper_name and "ARB" not in upper_name and "GS " not in upper_name:
+                if key not in seen_keys:
+                    sector_list.append((upper_name, key))
+                    seen_keys.add(key)
+
+    fallback_sectors = [
+        ("NIFTY BANK", "NSE_INDEX|Nifty Bank"),
+        ("NIFTY IT", "NSE_INDEX|Nifty IT"),
+        ("NIFTY AUTO", "NSE_INDEX|Nifty Auto"),
+        ("NIFTY PHARMA", "NSE_INDEX|Nifty Pharma"),
+        ("NIFTY METAL", "NSE_INDEX|Nifty Metal"),
+        ("NIFTY ENERGY", "NSE_INDEX|Nifty Energy"),
+        ("NIFTY FMCG", "NSE_INDEX|Nifty FMCG"),
+        ("NIFTY REALTY", "NSE_INDEX|Nifty Realty"),
+        ("NIFTY PSU BANK", "NSE_INDEX|Nifty PSU Bank"),
+        ("NIFTY PVT BANK", "NSE_INDEX|Nifty Pvt Bank"),
+        ("NIFTY MEDIA", "NSE_INDEX|Nifty Media"),
+        ("NIFTY FIN SERVICE", "NSE_INDEX|Nifty Fin Service"),
+        ("NIFTY HEALTHCARE", "NSE_INDEX|Nifty Healthcare"),
+        ("NIFTY CONSR DURBL", "NSE_INDEX|Nifty Consr Durbl"),
+        ("NIFTY OIL AND GAS", "NSE_INDEX|Nifty Oil And Gas"),
+        ("NIFTY INFRA", "NSE_INDEX|Nifty Infra"),
+        ("NIFTY COMMODITIES", "NSE_INDEX|Nifty Commodities"),
+        ("NIFTY CPSE", "NSE_INDEX|Nifty CPSE"),
+        ("NIFTY MNC", "NSE_INDEX|Nifty MNC"),
+        ("NIFTY CONSUMPTION", "NSE_INDEX|Nifty Consumption"),
+        ("NIFTY PSE", "NSE_INDEX|Nifty PSE"),
+        ("NIFTY SERV SECTOR", "NSE_INDEX|Nifty Serv Sector"),
+        ("NIFTY INDIA DEFENCE", "NSE_INDEX|Nifty India Defence"),
+        ("NIFTY INDIA MFG", "NSE_INDEX|Nifty India Manufacturing"),
+    ]
+
+    if not sector_list:
+        return sorted(fallback_sectors, key=lambda x: x[0])
+
+    existing_names = {item[0] for item in sector_list}
+    for fname, fkey in fallback_sectors:
+        if fname not in existing_names and fkey not in seen_keys:
+            sector_list.append((fname, fkey))
+            seen_keys.add(fkey)
+
+    return sorted(sector_list, key=lambda x: x[0])
 
 
 def fetch_monthly_base_df(instrument_key):
@@ -615,8 +687,10 @@ def get_upstox_historical_candles(instrument_key, interval, include_timestamp=Fa
             from_date = (today_date - datetime.timedelta(days=15)).isoformat()
         else:
             from_date = (today_date - datetime.timedelta(days=10)).isoformat()
-    elif interval in ["30minute", "60minute", "day"]:
+    elif interval in ["30minute", "60minute"]:
         from_date = (today_date - datetime.timedelta(days=180)).isoformat()
+    elif interval == "day":
+        from_date = (today_date - datetime.timedelta(days=550)).isoformat()
     else:
         from_date = (today_date - datetime.timedelta(days=730)).isoformat()
 
@@ -960,7 +1034,7 @@ def scan_stock(symbol, key, interval, scan_type, marking_style):
 st.markdown("""
     <div class="terminal-header">
         <h1 style="margin:0; font-size: 24px; font-weight: 800; color: #38bdf8; letter-spacing: 0.5px;">⚡ Shoeb Institutional Terminal</h1>
-        <p style="margin:5px 0 0 0; font-size: 13px; opacity: 0.75;">Smart Money Concept (SMC) & Multi-Timeframe Confluence Engine</p>
+        <p style="margin:5px 0 0 0; font-size: 13px; opacity: 0.75;">Smart Money Concept (SMC) & Multi-Timeframe Confluence Engine • Nifty 500 + All Sectoral & Thematic Indices</p>
     </div>
 """, unsafe_allow_html=True)
 
@@ -1004,13 +1078,25 @@ with st.sidebar:
     )
     st.markdown("<br>", unsafe_allow_html=True)
     
-    scan_button = st.button("🚀 Run Live Scan", use_container_width=True, type="primary")
+    scan_stocks_button = st.button("🚀 Scan Nifty 500 Stocks", use_container_width=True, type="primary")
+    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+    scan_sectors_button = st.button("🏛️ Scan All Sectors & Thematic", use_container_width=True)
 
-if scan_button:
-    st.info(f"Scanning Nifty 500 universe for {selected_tf} timeframe with professional engine...")
-    instruments = get_nifty_500_instruments()
+active_scan_mode = None
+if scan_stocks_button:
+    active_scan_mode = "STOCKS"
+elif scan_sectors_button:
+    active_scan_mode = "SECTORS"
+
+if active_scan_mode:
+    if active_scan_mode == "SECTORS":
+        instruments = get_all_nse_sectors_and_thematic()
+        st.info(f"Scanning all {len(instruments)} NSE Sectoral & Thematic Indices for {selected_tf} timeframe...")
+    else:
+        instruments = get_nifty_500_instruments()
+        st.info(f"Scanning Nifty 500 universe ({len(instruments)} stocks) for {selected_tf} timeframe...")
+
     all_zones = []
-    
     progress_bar = st.progress(0)
     total = len(instruments) if instruments else 1
     
@@ -1039,7 +1125,8 @@ if scan_button:
             except Exception:
                 pass
                 
-    st.success(f"Scan Complete! Successfully mapped {len(all_zones)} institutional zones.")
+    universe_label = "NSE Sectors & Thematic" if active_scan_mode == "SECTORS" else "Nifty 500 Stocks"
+    st.success(f"{universe_label} Scan Complete! Successfully mapped {len(all_zones)} institutional zones.")
     
     if all_zones:
         df = pd.DataFrame(all_zones)
@@ -1284,6 +1371,7 @@ if scan_button:
             .str.replace("⚪ ", "", regex=False)
         )
 
+        file_prefix = "sectors" if active_scan_mode == "SECTORS" else "stocks"
         csv = report_df.to_csv(index=False, encoding='utf-8-sig').encode('utf-8-sig')
 
         col_csv, col_excel = st.columns(2)
@@ -1292,7 +1380,7 @@ if scan_button:
             st.download_button(
                 "📥 Download CSV",
                 data=csv,
-                file_name=f"institutional_zones_{selected_tf}.csv",
+                file_name=f"institutional_{file_prefix}_zones_{selected_tf}.csv",
                 mime="text/csv",
                 use_container_width=True
             )
@@ -1313,7 +1401,7 @@ if scan_button:
 
         worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(export_columns))
         title_cell = worksheet.cell(row=1, column=1)
-        title_cell.value = "SHOEB INSTITUTIONAL TERMINAL — INSTITUTIONAL ZONE REPORT"
+        title_cell.value = f"SHOEB INSTITUTIONAL TERMINAL — {universe_label.upper()} ZONE REPORT"
         title_cell.font = Font(
             name="Calibri",
             size=14,
@@ -1326,7 +1414,7 @@ if scan_button:
 
         worksheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(export_columns))
         meta_cell = worksheet.cell(row=2, column=1)
-        meta_cell.value = f"Timeframe: {selected_tf.upper()}   |   Total Zones: {len(report_df)}"
+        meta_cell.value = f"Universe: {universe_label}   |   Timeframe: {selected_tf.upper()}   |   Total Zones: {len(report_df)}"
         meta_cell.font = Font(
             name="Calibri",
             size=10,
@@ -1370,7 +1458,7 @@ if scan_button:
 
         # Compact, screen-fitted column widths so all numbers stay close together
         widths = {
-            "A": 14.5,  # Symbol
+            "A": 22.0 if active_scan_mode == "SECTORS" else 14.5,  # Symbol / Sector Name
             "B": 13.5,  # Zone
             "C": 8.5,   # Pattern
             "D": 9.5,   # Base Size
@@ -1497,7 +1585,7 @@ if scan_button:
             st.download_button(
                 "📊 Download Professional Excel Report",
                 data=final_excel_buffer.getvalue(),
-                file_name=f"institutional_zones_{selected_tf}_professional.xlsx",
+                file_name=f"institutional_{file_prefix}_zones_{selected_tf}_professional.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 use_container_width=True
             )
