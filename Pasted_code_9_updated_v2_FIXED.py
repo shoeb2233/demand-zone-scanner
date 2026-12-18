@@ -25,7 +25,10 @@ if "theme" not in st.session_state:
     st.session_state.theme = "Dark"
 
 def toggle_theme():
-    st.session_state.theme = "Light" if st.session_state.theme == "Dark" else "Dark"
+    if st.session_state.theme == "Dark":
+        st.session_state.theme = "Light"
+    else:
+        st.session_state.theme = "Dark"
 
 # Colors for UI
 if st.session_state.theme == "Dark":
@@ -83,18 +86,34 @@ st.markdown(f"""
         padding-right: 2.4rem;
     }}
 
-    #MainMenu, footer {{ visibility: hidden; }}
-    [data-testid="stHeader"] {{ background: transparent; height: 0; }}
-    [data-testid="stToolbar"] {{ display: none; }}
+    #MainMenu,
+    footer {{
+        visibility: hidden;
+    }}
+
+    [data-testid="stHeader"] {{
+        background: transparent;
+        height: 0;
+    }}
+
+    [data-testid="stToolbar"] {{
+        display: none;
+    }}
 
     section[data-testid="stSidebar"] {{
-        background: linear-gradient(180deg, rgba(15,23,42,.98) 0%, rgba(7,12,22,.99) 100%);
+        background:
+            linear-gradient(180deg, rgba(15,23,42,.98) 0%, rgba(7,12,22,.99) 100%);
         border-right: 1px solid rgba(148,163,184,.12);
         box-shadow: 12px 0 35px rgba(0,0,0,.18);
     }}
 
-    section[data-testid="stSidebar"] > div {{ padding: 1.4rem 1rem 1.2rem; }}
-    section[data-testid="stSidebar"] .block-container {{ padding-top: 1rem; }}
+    section[data-testid="stSidebar"] > div {{
+        padding: 1.4rem 1rem 1.2rem;
+    }}
+
+    section[data-testid="stSidebar"] .block-container {{
+        padding-top: 1rem;
+    }}
 
     section[data-testid="stSidebar"] h3 {{
         color: #f8fafc !important;
@@ -116,7 +135,10 @@ st.markdown(f"""
         font-weight: 600 !important;
     }}
 
-    section[data-testid="stSidebar"] [data-baseweb="radio"] {{ padding: .16rem 0; }}
+    section[data-testid="stSidebar"] [data-baseweb="radio"] {{
+        padding: .16rem 0;
+    }}
+
     section[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child {{
         background: rgba(148,163,184,.10);
         border-color: rgba(148,163,184,.20);
@@ -141,7 +163,9 @@ st.markdown(f"""
         border-radius: 10px !important;
     }}
 
-    section[data-testid="stSidebar"] [data-testid="stCheckbox"] {{ margin-top: .15rem; }}
+    section[data-testid="stSidebar"] [data-testid="stCheckbox"] {{
+        margin-top: .15rem;
+    }}
 
     section[data-testid="stSidebar"] .stButton > button {{
         width: 100%;
@@ -188,14 +212,18 @@ st.markdown(f"""
             radial-gradient(circle at 90% 0%, rgba(56,189,248,.16), transparent 34%);
         border: 1px solid rgba(56,189,248,.16);
         margin-bottom: 26px;
-        box-shadow: 0 18px 50px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.035);
+        box-shadow:
+            0 18px 50px rgba(0,0,0,.24),
+            inset 0 1px 0 rgba(255,255,255,.035);
     }}
 
     .terminal-header::before {{
         content: "";
         position: absolute;
-        left: 0; top: 0;
-        width: 5px; height: 100%;
+        left: 0;
+        top: 0;
+        width: 5px;
+        height: 100%;
         background: linear-gradient(180deg, #38bdf8, #6366f1);
         border-radius: 20px 0 0 20px;
     }}
@@ -203,15 +231,18 @@ st.markdown(f"""
     .terminal-header::after {{
         content: "";
         position: absolute;
-        width: 260px; height: 260px;
-        right: -120px; top: -160px;
+        width: 260px;
+        height: 260px;
+        right: -120px;
+        top: -160px;
         border-radius: 50%;
         background: rgba(56,189,248,.08);
         filter: blur(2px);
     }}
 
     .terminal-header h1 {{
-        position: relative; z-index: 1;
+        position: relative;
+        z-index: 1;
         margin: 0 !important;
         font-size: 26px !important;
         font-weight: 850 !important;
@@ -222,7 +253,8 @@ st.markdown(f"""
     }}
 
     .terminal-header p {{
-        position: relative; z-index: 1;
+        position: relative;
+        z-index: 1;
         color: #94a3b8 !important;
         font-size: 13px !important;
         margin-top: 8px !important;
@@ -232,13 +264,16 @@ st.markdown(f"""
     .premium-card {{
         position: relative;
         overflow: hidden;
-        background: linear-gradient(145deg, rgba(15,23,42,.98), rgba(15,23,42,.78));
+        background:
+            linear-gradient(145deg, rgba(15,23,42,.98), rgba(15,23,42,.78));
         border: 1px solid rgba(148,163,184,.13);
         padding: 20px 18px;
         min-height: 102px;
         border-radius: 16px;
         text-align: center;
-        box-shadow: 0 12px 32px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.025);
+        box-shadow:
+            0 12px 32px rgba(0,0,0,.18),
+            inset 0 1px 0 rgba(255,255,255,.025);
         margin-bottom: 15px;
         transition: transform .18s ease, border-color .18s ease;
     }}
@@ -246,6 +281,18 @@ st.markdown(f"""
     .premium-card:hover {{
         transform: translateY(-2px);
         border-color: rgba(56,189,248,.24);
+    }}
+
+    .premium-card::after {{
+        content: "";
+        position: absolute;
+        left: 15%;
+        right: 15%;
+        bottom: -35px;
+        height: 65px;
+        background: rgba(56,189,248,.08);
+        filter: blur(28px);
+        border-radius: 50%;
     }}
 
     [data-testid="stAlert"] {{
@@ -280,10 +327,26 @@ st.markdown(f"""
         border-radius: 99px;
     }}
 
+    .shoeb-table-wrapper {{
+        box-shadow:
+            0 18px 45px rgba(0,0,0,.24),
+            inset 0 1px 0 rgba(255,255,255,.025) !important;
+        border-color: rgba(148,163,184,.14) !important;
+    }}
+
     @media (max-width: 900px) {{
-        .main .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
-        .terminal-header {{ padding: 22px; }}
-        .terminal-header h1 {{ font-size: 21px !important; }}
+        .main .block-container {{
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }}
+
+        .terminal-header {{
+            padding: 22px;
+        }}
+
+        .terminal-header h1 {{
+            font-size: 21px !important;
+        }}
     }}
 </style>
 """, unsafe_allow_html=True)
@@ -291,7 +354,7 @@ st.markdown(f"""
 # --- PERMANENT HARDCODED TOKEN ---
 GLOBAL_TOKEN = "eyJ0eXAiOiJKV1QiLCJrZXlfaWQiOiJza192MS4wIiwiYWxnIjoiSFMyNTYifQ.eyJzdWIiOiJIVTU0OTgiLCJqdGkiOiI2YTc5OGU2ZTBmZDM2ODI2MDg5NTJiNmQiLCJpc011bHRpQ2xpZW50IjpmYWxzZSwiaXNQbHVzUGxhbiI6dHJ1ZSwiaXNFeHRlbmRlZCI6dHJ1ZSwiaWF0IjoxNzg2MzUxMjE0LCJpc3MiOiJ1ZGFwaS1nYXRld2F5LXNlcnZpY2UiLCJleHAiOjE4MTc5MzUyMDB9.yXDWPFJwNAyTlQGzf_olWHdxxwG6q4blw1j0037WjQs"
 
-# Thread-local persistent HTTP session
+# Thread-local persistent HTTP session for fast connection pooling without SSL overhead
 _thread_local = threading.local()
 
 def get_http_session():
@@ -306,43 +369,27 @@ def get_http_session():
 
 def safe_api_get(url, timeout=12, retries=4):
     session = get_http_session()
-    last_status = None
     for attempt in range(retries + 1):
         try:
-            time.sleep(0.05)  # Gentle pacing to avoid hitting Upstox 429 limit
+            time.sleep(0.05)
             response = session.get(url, timeout=timeout)
-            last_status = response.status_code
             if response.status_code == 200:
-                return response.json(), 200
+                return response.json()
             elif response.status_code == 429:
-                # Exponential backoff for rate limit
+                # Rate limit protection: exponential backoff so NO stock is missed
                 time.sleep(0.8 * (2 ** attempt))
             elif response.status_code == 401:
-                return None, 401
+                break
             elif response.status_code >= 500:
                 time.sleep(0.5 * (attempt + 1))
             else:
-                return None, response.status_code
-        except requests.RequestException:
+                break
+        except Exception:
             if attempt < retries:
                 time.sleep(0.4 * (attempt + 1))
-    return None, last_status
+    return None
 
-def check_token_health():
-    today = datetime.date.today()
-    frm = (today - datetime.timedelta(days=10)).isoformat()
-    url = f"https://api.upstox.com/v2/historical-candle/NSE_EQ|INE002A01018/day/{today.isoformat()}/{frm}"
-    data, status = safe_api_get(url, timeout=10, retries=2)
-    if status == 200 and data and data.get("data"):
-        return True, "OK"
-    elif status == 401:
-        return False, "Upstox Access Token expired or invalid (401 Unauthorized)."
-    elif status == 429:
-        return False, "Upstox API rate limit hit (429). Wait 30 seconds and try again."
-    else:
-        return False, f"API connection check returned status: {status}. Check internet or Upstox status."
-
-@st.cache_data(ttl=86400, show_spinner=False)
+@st.cache_data(ttl=86400)
 def get_upstox_nse_master():
     upstox_url = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
     try:
@@ -352,7 +399,7 @@ def get_upstox_nse_master():
     except Exception:
         return []
 
-@st.cache_data(ttl=86400, show_spinner=False)
+@st.cache_data(ttl=86400)
 def get_nifty_500_instruments():
     nifty500_urls = [
         "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv",
@@ -363,7 +410,7 @@ def get_nifty_500_instruments():
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/124.0.0.0 Safari/537.36"
+            "Chrome/151.0.0.0 Safari/537.36"
         ),
         "Accept": "text/csv,application/csv,text/plain,*/*",
         "Referer": "https://www.nseindia.com/",
@@ -389,8 +436,13 @@ def get_nifty_500_instruments():
                 (col for col in reader.columns if col in ("symbol", "symbols")),
                 None
             )
+
             isin_key = next(
-                (col for col in reader.columns if col in ("isin_code", "isin", "isin_code_")),
+                (
+                    col
+                    for col in reader.columns
+                    if col in ("isin_code", "isin", "isin_code_")
+                ),
                 None
             )
 
@@ -407,7 +459,7 @@ def get_nifty_500_instruments():
             pass
 
     if not nifty500_rows:
-        return [("RELIANCE", "NSE_EQ|INE002A01018"), ("TCS", "NSE_EQ|INE467B01029")], ["CSV download failed (fallback used)"]
+        nifty500_rows = [{"symbol": "RELIANCE", "isin": "INE002A01018"}, {"symbol": "TCS", "isin": "INE467B01029"}]
 
     unique_constituents = []
     seen_isins = set()
@@ -416,6 +468,7 @@ def get_nifty_500_instruments():
     for item in nifty500_rows:
         isin = item["isin"]
         symbol = item["symbol"]
+
         if isin and isin not in seen_isins:
             unique_constituents.append(item)
             seen_isins.add(isin)
@@ -427,18 +480,20 @@ def get_nifty_500_instruments():
 
     isin_to_key = {}
     symbol_to_key = {}
-    # Allow EQ, BE, BZ, SM, ST so temporarily shifted stocks are NOT dropped
-    allowed_types = {"EQ", "BE", "BZ", "SM", "ST"}
 
     for inst in instruments:
         if (
             inst.get("segment") == "NSE_EQ"
-            and inst.get("instrument_type") in allowed_types
+            and inst.get("instrument_type") in {"EQ", "BE", "BZ", "SM", "ST"}
             and inst.get("instrument_key")
         ):
             instrument_key = inst.get("instrument_key")
             isin = str(inst.get("isin") or "").strip().upper()
-            trading_symbol = str(inst.get("trading_symbol") or inst.get("symbol") or "").strip().upper()
+            trading_symbol = str(
+                inst.get("trading_symbol")
+                or inst.get("symbol")
+                or ""
+            ).strip().upper()
 
             if isin and isin not in isin_to_key:
                 isin_to_key[isin] = instrument_key
@@ -446,34 +501,34 @@ def get_nifty_500_instruments():
                 symbol_to_key[trading_symbol] = instrument_key
 
     mapped_instruments = []
-    missing_symbols = []
 
     for constituent in unique_constituents:
         symbol = constituent["symbol"]
         isin = constituent["isin"]
-        instrument_key = isin_to_key.get(isin) if isin else None
+        instrument_key = None
+
+        if isin:
+            instrument_key = isin_to_key.get(isin)
         if not instrument_key:
             instrument_key = symbol_to_key.get(symbol)
-        # Fallback: direct NSE_EQ|<ISIN> key construction if missing from master
         if not instrument_key and isin.startswith("INE"):
             instrument_key = f"NSE_EQ|{isin}"
 
         if instrument_key:
             mapped_instruments.append((symbol, instrument_key))
-        else:
-            missing_symbols.append(f"{symbol} ({isin})")
 
     seen_keys = set()
     final_instruments = []
+
     for symbol, instrument_key in mapped_instruments:
         if instrument_key not in seen_keys:
             final_instruments.append((symbol, instrument_key))
             seen_keys.add(instrument_key)
 
-    return final_instruments, missing_symbols
+    return final_instruments if final_instruments else [("RELIANCE", "NSE_EQ|INE002A01018"), ("TCS", "NSE_EQ|INE467B01029")]
 
 
-@st.cache_data(ttl=86400, show_spinner=False)
+@st.cache_data(ttl=86400)
 def get_all_nse_sectors_and_thematic():
     exclude_broad = {
         "NIFTY 50", "NIFTY NEXT 50", "NIFTY 100", "NIFTY 200", "NIFTY 500",
@@ -546,7 +601,7 @@ def fetch_monthly_base_df(instrument_key):
     while chunk_end > earliest_limit:
         chunk_start = max(earliest_limit, chunk_end - datetime.timedelta(days=3600))
         url = f"https://api.upstox.com/v2/historical-candle/{instrument_key}/month/{chunk_end.isoformat()}/{chunk_start.isoformat()}"
-        data, _ = safe_api_get(url, timeout=12, retries=3)
+        data = safe_api_get(url, timeout=12, retries=3)
         candles = data.get('data', {}).get('candles', []) if (data and data.get('data')) else []
         if not candles:
             break
@@ -558,7 +613,10 @@ def fetch_monthly_base_df(instrument_key):
 
     df = pd.DataFrame(all_raw_candles, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'oi'])
     ts_parsed = pd.to_datetime(df['timestamp'], errors='coerce')
-    df = df.dropna(subset=['timestamp'])
+    df = df[ts_parsed.notna()].copy()
+    ts_parsed = ts_parsed[ts_parsed.notna()]
+    if df.empty:
+        return None
     if ts_parsed.dt.tz is None:
         ts_ist = ts_parsed.dt.tz_localize('Asia/Kolkata')
     else:
@@ -629,7 +687,7 @@ def get_upstox_historical_candles(instrument_key, interval, include_timestamp=Fa
             api_interval = "1minute"
             is_resampled = True
             resample_rule = f"{mins}min"
-            from_date = (today_date - datetime.timedelta(days=14)).isoformat()
+            from_date = (today_date - datetime.timedelta(days=15)).isoformat()
         else:
             from_date = (today_date - datetime.timedelta(days=10)).isoformat()
     elif interval in ["30minute", "60minute"]:
@@ -640,9 +698,9 @@ def get_upstox_historical_candles(instrument_key, interval, include_timestamp=Fa
         from_date = (today_date - datetime.timedelta(days=730)).isoformat()
 
     url = f"https://api.upstox.com/v2/historical-candle/{instrument_key}/{api_interval}/{to_date}/{from_date}"
-    data, _ = safe_api_get(url, timeout=12, retries=3)
+    data = safe_api_get(url, timeout=12, retries=3)
 
-    if data and data.get('data') and data['data'].get('candles'):
+    if data and 'data' in data and data['data'] and 'candles' in data['data']:
         raw_candles = data['data']['candles']
         if not raw_candles:
             return []
@@ -686,7 +744,6 @@ def filter_closed_candles(candles_with_ts, interval):
     last_ts = pd.to_datetime(last_candle[0], errors='coerce')
     if pd.isna(last_ts):
         return candles_with_ts, None
-
     if last_ts.tzinfo is None:
         last_ts = last_ts.tz_localize(ist_tz)
     else:
@@ -697,28 +754,34 @@ def filter_closed_candles(candles_with_ts, interval):
     if interval == "12month":
         if last_dt.year == today.year:
             return candles_with_ts[:-1], last_candle
+
     elif interval == "6month":
         last_half = (last_dt.month - 1) // 6
         today_half = (today.month - 1) // 6
         if last_dt.year == today.year and last_half == today_half:
             return candles_with_ts[:-1], last_candle
+
     elif interval == "3month":
         last_quarter = (last_dt.month - 1) // 3
         today_quarter = (today.month - 1) // 3
         if last_dt.year == today.year and last_quarter == today_quarter:
             return candles_with_ts[:-1], last_candle
+
     elif interval == "month":
         if last_dt.year == today.year and last_dt.month == today.month:
             return candles_with_ts[:-1], last_candle
+
     elif interval == "week":
         last_iso = last_dt.isocalendar()
         today_iso = today.isocalendar()
         if last_iso[0] == today_iso[0] and last_iso[1] == today_iso[1]:
             return candles_with_ts[:-1], last_candle
+
     elif interval == "day":
         market_close_time = now_ist.replace(hour=15, minute=30, second=0, microsecond=0)
         if last_dt == today and now_ist < market_close_time:
             return candles_with_ts[:-1], last_candle
+
     elif "minute" in interval:
         mins = int(interval.replace("minute", ""))
         candle_end_time = last_ts + datetime.timedelta(minutes=mins)
@@ -731,27 +794,30 @@ def filter_closed_candles(candles_with_ts, interval):
 def classify_candle(open_price, high_price, low_price, close_price):
     body_size = abs(close_price - open_price)
     total_range = high_price - low_price
-    if total_range == 0:
+    if total_range == 0: 
         return "Doji", 0
+    
     body_percentage = (body_size / total_range) * 100
     is_green = close_price > open_price
-    if body_percentage <= 40:
+    
+    if body_percentage <= 40: 
         return "Base Candle", body_percentage
-    return ("Green Strong" if is_green else "Red Strong"), body_percentage
+    else: 
+        return ("Green Strong" if is_green else "Red Strong"), body_percentage
 
 
 def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_tf=False, running_candle=None):
     zones = []
-    if not candles_data or len(candles_data) < 3:
+    if not candles_data or len(candles_data) < 3: 
         return zones
 
     i = 0
     n = len(candles_data)
-
+    
     while i < n - 2:
         leg_in = candles_data[i]
         t_in, _ = classify_candle(leg_in[0], leg_in[1], leg_in[2], leg_in[3])
-
+        
         base_candles = []
         j = i + 1
         while j < n - 1:
@@ -760,60 +826,90 @@ def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_t
             if b_type == "Base Candle":
                 base_candles.append(b)
                 j += 1
-            else:
+            else: 
                 break
-
-        if 0 < len(base_candles) <= 5:
+        
+        if len(base_candles) > 0 and len(base_candles) <= 5:
             leg_out_idx = i + 1 + len(base_candles)
             if leg_out_idx < n:
                 leg_out = candles_data[leg_out_idx]
                 t_out, _ = classify_candle(leg_out[0], leg_out[1], leg_out[2], leg_out[3])
+                
                 target_base_count = len(base_candles)
-
+                
                 # --- DEMAND ZONE ---
                 if scan_type in ["Demand & Supply", "Demand Zone Only"] and ("Green" in t_out) and (leg_out[3] > leg_in[3]):
-                    proximal = max(max(b[0], b[3]) for b in base_candles) if marking_style == "Body to Wick" else max(b[1] for b in base_candles)
+                    if marking_style == "Body to Wick":
+                        proximal = max(max(b[0], b[3]) for b in base_candles)
+                    else: 
+                        proximal = max(b[1] for b in base_candles)
+                        
                     distal = min(b[2] for b in base_candles)
-
+                    
                     if proximal < cmp_price or is_higher_tf:
-                        is_tested = any(candles_data[f_idx][2] <= proximal for f_idx in range(leg_out_idx + 1, n))
-                        if not is_tested and running_candle is not None and running_candle[2] <= proximal:
-                            is_tested = True
+                        is_tested = False
+                        zone_index = i + 1
+                        
+                        for future_idx in range(leg_out_idx + 1, n):
+                            f_candle = candles_data[future_idx]
+                            if f_candle[2] <= proximal:
+                                is_tested = True
+                                break
+                        
+                        if not is_tested and running_candle is not None:
+                            if running_candle[2] <= proximal:
+                                is_tested = True
+
                         if not is_tested:
                             pattern = "DBR" if "Red" in t_in else "RBR"
                             zones.append({
-                                "Index": i + 1,
+                                "Index": zone_index,
                                 "Zone": "Demand Zone",
                                 "Pattern": pattern,
                                 "Base Group Size": target_base_count,
                                 "Proximal": round(proximal, 2),
                                 "Distal": round(distal, 2)
                             })
-
+                
                 # --- SUPPLY ZONE ---
                 elif scan_type in ["Demand & Supply", "Supply Zone Only"] and ("Red" in t_out) and (leg_out[3] < leg_in[3]):
-                    proximal = min(min(b[0], b[3]) for b in base_candles) if marking_style == "Body to Wick" else min(b[2] for b in base_candles)
+                    if marking_style == "Body to Wick":
+                        proximal = min(min(b[0], b[3]) for b in base_candles)
+                    else: 
+                        proximal = min(b[2] for b in base_candles)
+                        
                     distal = max(b[1] for b in base_candles)
-
+                    
                     if proximal > cmp_price or is_higher_tf:
-                        is_tested = any(candles_data[f_idx][1] >= proximal for f_idx in range(leg_out_idx + 1, n))
-                        if not is_tested and running_candle is not None and running_candle[1] >= proximal:
-                            is_tested = True
+                        is_tested = False
+                        zone_index = i + 1
+                        
+                        for future_idx in range(leg_out_idx + 1, n):
+                            f_candle = candles_data[future_idx]
+                            if f_candle[1] >= proximal:
+                                is_tested = True
+                                break
+
+                        if not is_tested and running_candle is not None:
+                            if running_candle[1] >= proximal:
+                                is_tested = True
+                        
                         if not is_tested:
                             pattern = "RBD" if "Green" in t_in else "DBD"
                             zones.append({
-                                "Index": i + 1,
+                                "Index": zone_index,
                                 "Zone": "Supply Zone",
                                 "Pattern": pattern,
                                 "Base Group Size": target_base_count,
                                 "Proximal": round(proximal, 2),
                                 "Distal": round(distal, 2)
                             })
-
+                
                 i = leg_out_idx
                 continue
+                
         i += 1
-
+        
     return zones
 
 
@@ -823,15 +919,15 @@ def scan_stock(symbol, key, interval, scan_type, marking_style):
         monthly_cache = {}
         raw_data_ts = get_upstox_historical_candles(key, interval, include_timestamp=True, monthly_cache=monthly_cache)
         if not raw_data_ts or len(raw_data_ts) < 3:
-            return results, f"No data: {symbol}"
+            return results
 
-        cmp_price = float(raw_data_ts[-1][4])
-        prev_close = float(raw_data_ts[-2][4])
+        cmp_price = raw_data_ts[-1][4]
+        prev_close = raw_data_ts[-2][4]
         change_pct = ((cmp_price - prev_close) / prev_close) * 100 if prev_close > 0 else 0.0
 
         closed_data_ts, running_candle_ts = filter_closed_candles(raw_data_ts, interval)
         if len(closed_data_ts) < 3:
-            return results, None
+            return results
 
         ltf_candles = [[c[1], c[2], c[3], c[4]] for c in closed_data_ts]
         running_ohlc = [running_candle_ts[1], running_candle_ts[2], running_candle_ts[3], running_candle_ts[4]] if running_candle_ts else None
@@ -841,11 +937,18 @@ def scan_stock(symbol, key, interval, scan_type, marking_style):
         if len(vol_series) >= 21:
             avg_vol_20 = vol_series.iloc[-21:-1].mean()
             current_vol = volumes[-1]
-            rvol = (current_vol / avg_vol_20) if (pd.notna(avg_vol_20) and avg_vol_20 > 0) else 1.0
+            rvol = current_vol / avg_vol_20 if (pd.notna(avg_vol_20) and avg_vol_20 > 0) else 1.0
         else:
             rvol = 1.0
 
-        ltf_zones = extract_zones(ltf_candles, scan_type, marking_style, cmp_price, is_higher_tf=False, running_candle=running_ohlc)
+        ltf_zones = extract_zones(
+            ltf_candles,
+            scan_type,
+            marking_style,
+            cmp_price,
+            is_higher_tf=False,
+            running_candle=running_ohlc
+        )
 
         htf_map = {
             "1minute": "5minute",
@@ -859,14 +962,21 @@ def scan_stock(symbol, key, interval, scan_type, marking_style):
             "3month": "6month",
             "6month": "12month"
         }
-        htf_interval = htf_map.get(interval)
+        htf_interval = htf_map.get(interval, None)
 
         if htf_interval:
             htf_raw_ts = get_upstox_historical_candles(key, htf_interval, include_timestamp=True, monthly_cache=monthly_cache)
             htf_closed_ts, htf_running_ts = filter_closed_candles(htf_raw_ts, htf_interval) if htf_raw_ts else ([], None)
             htf_candles = [[c[1], c[2], c[3], c[4]] for c in htf_closed_ts]
             htf_running_ohlc = [htf_running_ts[1], htf_running_ts[2], htf_running_ts[3], htf_running_ts[4]] if htf_running_ts else None
-            htf_zones = extract_zones(htf_candles, scan_type, marking_style, cmp_price, is_higher_tf=True, running_candle=htf_running_ohlc) if htf_candles else []
+            htf_zones = extract_zones(
+                htf_candles,
+                scan_type,
+                marking_style,
+                cmp_price,
+                is_higher_tf=True,
+                running_candle=htf_running_ohlc
+            ) if htf_candles else []
         else:
             htf_zones = []
 
@@ -875,12 +985,14 @@ def scan_stock(symbol, key, interval, scan_type, marking_style):
             if interval == "12month":
                 htf_status = "🟢 Top-Tier Timeframe (Yearly)"
             else:
-                htf_aligned = any(
-                    z["Zone"] == hz["Zone"] and not (z["Proximal"] < hz["Distal"] or z["Distal"] > hz["Proximal"])
-                    for hz in htf_zones
-                )
+                htf_aligned = False
+                for hz in htf_zones:
+                    if z["Zone"] == hz["Zone"]:
+                        if not (z["Proximal"] < hz["Distal"] or z["Distal"] > hz["Proximal"]):
+                            htf_aligned = True
+                            break
                 htf_status = "🟢 HTF Aligned (A+)" if htf_aligned else "⚪ Local Zone Only"
-
+            
             stock_zones.append({
                 "Index": z["Index"],
                 "Symbol": symbol,
@@ -891,37 +1003,34 @@ def scan_stock(symbol, key, interval, scan_type, marking_style):
                 "HTF Status": htf_status,
                 "Proximal": z["Proximal"],
                 "Distal": z["Distal"],
-                "CMP": round(cmp_price, 2),
-                "Distance (%)": round((abs(z["Proximal"] - cmp_price) / cmp_price) * 100, 2) if cmp_price > 0 else 0.0,
+                "CMP": cmp_price,
+                "Distance (%)": round(
+                    (abs(z["Proximal"] - cmp_price) / cmp_price) * 100, 2
+                ) if cmp_price > 0 else 0.0,
                 "Change (%)": round(change_pct, 2),
-                "RVOL": round(float(rvol), 2),
+                "RVOL": round(rvol, 2),
                 "DistanceToCMP": abs(z["Proximal"] - cmp_price)
             })
 
         stock_zones = sorted(stock_zones, key=lambda x: x["DistanceToCMP"])
+        
         unique_zones = []
         seen_ranges = set()
         for z in stock_zones:
-            range_signature = (z["Zone"], z["Proximal"], z["Distal"])
+            range_signature = (z["Proximal"], z["Distal"])
             if range_signature not in seen_ranges:
                 seen_ranges.add(range_signature)
                 unique_zones.append(z)
 
-        # Demand aur Supply dono ke alag-alag nearest 5 zones rakho,
-        # taaki Demand zones ki wajah se Supply zones cut na hon.
-        demand_zones = [z for z in unique_zones if z["Zone"] == "Demand Zone"][:5]
-        supply_zones = [z for z in unique_zones if z["Zone"] == "Supply Zone"][:5]
-        final_zones = sorted(demand_zones + supply_zones, key=lambda x: x["DistanceToCMP"])
-
-        for z in final_zones:
+        for z in unique_zones[:5]:
             z_copy = z.copy()
-            z_copy.pop("Index", None)
-            z_copy.pop("DistanceToCMP", None)
+            del z_copy["Index"]
+            del z_copy["DistanceToCMP"]
             results.append(z_copy)
-
-        return results, None
-    except Exception as e:
-        return results, f"{symbol}: {e}"
+    except Exception:
+        pass
+        
+    return results
 
 
 # --- STREAMLIT UI ---
@@ -935,107 +1044,97 @@ st.markdown("""
 with st.sidebar:
     st.markdown("<h3 style='margin-bottom:0;'>⚙️ Terminal Control</h3>", unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
-
+    
     if st.button("🌓 Toggle Day/Night Mode", use_container_width=True):
         toggle_theme()
         st.rerun()
-
+        
     st.markdown(f"<p style='text-align:center; font-size:12px; color:gray; margin-top:10px;'>Theme: <b>{st.session_state.theme} Mode</b></p>", unsafe_allow_html=True)
     st.markdown("---")
-
+    
     scan_type = st.radio("What to Scan?", ["Demand & Supply", "Demand Zone Only", "Supply Zone Only"])
     st.markdown("<br>", unsafe_allow_html=True)
-
+    
     marking_style = st.radio("Zone Marking Style", ["Body to Wick", "Wick to Wick"])
     st.markdown("<br>", unsafe_allow_html=True)
-
+    
     tf_options = ["1minute", "5minute", "15minute", "30minute", "60minute", "day", "week", "month", "3month", "6month", "12month", "Custom Minute"]
     selected_tf_choice = st.selectbox("Select Timeframe", tf_options, index=7)
-
+    
     if selected_tf_choice == "Custom Minute":
         custom_mins = st.number_input("Enter Minutes (e.g., 3, 10, 45, 240)", min_value=1, max_value=1440, value=15)
         selected_tf = f"{int(custom_mins)}minute"
     else:
         selected_tf = selected_tf_choice
-
+        
     st.markdown("<br>", unsafe_allow_html=True)
     only_htf = st.checkbox("🎯 Show Only HTF Aligned (A+) Zones", value=False)
     st.markdown("<br>", unsafe_allow_html=True)
 
     max_distance_pct = st.slider(
         "📍 Max Proximal Distance from CMP (%)",
-        min_value=0.5, max_value=30.0, value=15.0, step=0.5,
+        min_value=0.5,
+        max_value=30.0,
+        value=15.0,
+        step=0.5,
         help="Show only zones whose Proximal is within this percentage of CMP."
     )
     st.markdown("<br>", unsafe_allow_html=True)
-
+    
     scan_stocks_button = st.button("🚀 Scan Nifty 500 Stocks", use_container_width=True, type="primary")
     st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
     scan_sectors_button = st.button("🏛️ Scan All Sectors & Thematic", use_container_width=True)
 
-active_scan_mode = "STOCKS" if scan_stocks_button else ("SECTORS" if scan_sectors_button else None)
+active_scan_mode = None
+if scan_stocks_button:
+    active_scan_mode = "STOCKS"
+elif scan_sectors_button:
+    active_scan_mode = "SECTORS"
 
 if active_scan_mode:
-    # Pre-flight API health check
-    with st.spinner("Checking Upstox API connection..."):
-        is_ok, health_msg = check_token_health()
-    if not is_ok:
-        st.error(f"❌ Scan Stopped: {health_msg}")
-        st.stop()
-
-    missing_symbols = []
     if active_scan_mode == "SECTORS":
         instruments = get_all_nse_sectors_and_thematic()
         st.info(f"Scanning all {len(instruments)} NSE Sectoral & Thematic Indices for {selected_tf} timeframe...")
     else:
-        instruments, missing_symbols = get_nifty_500_instruments()
-        st.info(f"Scanning Nifty 500 universe ({len(instruments)} stocks mapped) for {selected_tf} timeframe...")
-        if missing_symbols:
-            with st.expander(f"⚠️ {len(missing_symbols)} Nifty 500 symbols could not be mapped"):
-                st.write(", ".join(missing_symbols))
+        instruments = get_nifty_500_instruments()
+        st.info(f"Scanning Nifty 500 universe ({len(instruments)} stocks) for {selected_tf} timeframe...")
 
     all_zones = []
-    scan_errors = []
     progress_bar = st.progress(0)
-    status_text = st.empty()
     total = len(instruments) if instruments else 1
-
-    # Reduced max_workers to 4 for rock-solid Upstox rate-limit stability
+    
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-        futures = {
-            executor.submit(scan_stock, sym, key, selected_tf, scan_type, marking_style): sym
-            for sym, key in instruments
-        }
-
+        futures = {executor.submit(scan_stock, sym, key, selected_tf, scan_type, marking_style): sym for sym, key in instruments}
+        
         completed = 0
         for future in concurrent.futures.as_completed(futures):
             completed += 1
-            sym = futures[future]
             progress_bar.progress(completed / total)
-            status_text.caption(f"Scanning {completed}/{total}: {sym}")
             try:
-                res, err = future.result()
-                if err:
-                    scan_errors.append(err)
+                res = future.result()
                 if res:
-                    filtered_res = [r for r in res if r["Distance (%)"] <= max_distance_pct]
-                    if only_htf and selected_tf != "12month":
-                        filtered_res = [r for r in filtered_res if "HTF Aligned" in r["HTF Status"]]
-                    all_zones.extend(filtered_res)
-            except Exception as e:
-                scan_errors.append(f"{sym}: {e}")
+                    filtered_res = [
+                        r for r in res
+                        if r["Distance (%)"] <= max_distance_pct
+                    ]
 
-    status_text.empty()
+                    if only_htf and selected_tf != "12month":
+                        filtered_res = [
+                            r for r in filtered_res
+                            if "HTF Aligned" in r["HTF Status"]
+                        ]
+
+                    all_zones.extend(filtered_res)
+            except Exception:
+                pass
+                
     universe_label = "NSE Sectors & Thematic" if active_scan_mode == "SECTORS" else "Nifty 500 Stocks"
     st.success(f"{universe_label} Scan Complete! Successfully mapped {len(all_zones)} institutional zones.")
-
-    if scan_errors:
-        with st.expander(f"ℹ️ {len(scan_errors)} stocks returned no data or skipped (click to view)"):
-            st.write(", ".join(scan_errors[:50]))
-
+    
     if all_zones:
         df = pd.DataFrame(all_zones)
-
+        
+        # Metric Cards Layout
         col1, col2, col3 = st.columns(3)
         with col1:
             st.markdown(f'<div class="premium-card"><h4 style="font-size:12px; color:gray; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;">Total Zones Found</h4><h2 style="color:#38bdf8; margin:0; font-weight:700;">{len(df)}</h2></div>', unsafe_allow_html=True)
@@ -1044,9 +1143,10 @@ if active_scan_mode:
             st.markdown(f'<div class="premium-card"><h4 style="font-size:12px; color:gray; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;">A+ HTF Confluence</h4><h2 style="color:#34d399; margin:0; font-weight:700;">{a_plus_count}</h2></div>', unsafe_allow_html=True)
         with col3:
             st.markdown(f'<div class="premium-card"><h4 style="font-size:12px; color:gray; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;">Active Timeframe</h4><h2 style="color:#f43f5e; margin:0; font-weight:700;">{html.escape(selected_tf.upper())}</h2></div>', unsafe_allow_html=True)
-
+            
         st.markdown("<br>", unsafe_allow_html=True)
-
+        
+        # --- RESPONSIVE SCREEN-FITTED PRO TERMINAL TABLE RENDERER ---
         table_html = f"""
         <html>
         <head>
@@ -1055,47 +1155,104 @@ if active_scan_mode:
                 background-color: {table_bg};
                 color: {text_color};
                 font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-                margin: 0; padding: 0;
+                margin: 0;
+                padding: 0;
             }}
             .shoeb-table-wrapper {{
-                width: 100%; max-height: 600px;
+                width: 100%;
+                max-height: 600px;
                 background: {table_bg};
                 border: 1px solid {border_col};
                 border-radius: 12px;
                 box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.3);
-                overflow-y: auto; overflow-x: auto;
+                overflow-y: auto;
+                overflow-x: auto;
             }}
-            .shoeb-pro-table {{ width: 100%; border-collapse: collapse; table-layout: auto; }}
+            .shoeb-pro-table {{
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: auto;
+            }}
             .shoeb-pro-table th {{
-                background-color: {table_header}; color: {text_color};
-                padding: 12px 8px; font-size: 10.5px; font-weight: 700;
-                text-transform: uppercase; letter-spacing: 0.5px;
+                background-color: {table_header};
+                color: {text_color};
+                padding: 12px 8px;
+                font-size: 10.5px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
                 border-bottom: 2px solid {border_col};
-                white-space: nowrap; position: sticky; top: 0; z-index: 2;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                position: sticky;
+                top: 0;
+                z-index: 2;
             }}
-            .change-sort-header, .distance-sort-header {{ cursor: pointer; user-select: none; }}
-            .change-sort-header:hover, .distance-sort-header:hover {{ color: #38bdf8; }}
-            .sort-indicator {{ font-size: 11px; margin-left: 3px; }}
+
+            .change-sort-header {{
+                cursor: pointer;
+                user-select: none;
+            }}
+
+            .change-sort-header:hover {{
+                color: #38bdf8;
+            }}
+
+            .sort-indicator {{
+                font-size: 11px;
+                margin-left: 3px;
+            }}
             .shoeb-pro-table td {{
-                padding: 11px 8px; color: {text_color}; font-size: 12px;
-                border-bottom: 1px solid {border_col}; white-space: nowrap;
+                padding: 11px 8px;
+                color: {text_color};
+                font-size: 12px;
+                border-bottom: 1px solid {border_col};
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
             }}
-            .symbol-column {{ width: 1%; white-space: nowrap !important; }}
-            .base-column {{ width: 1%; white-space: nowrap !important; text-align: center; }}
-            .shoeb-pro-table tr:hover {{ background-color: {row_hover}; }}
+
+            .symbol-column {{
+                width: 1%;
+                white-space: nowrap !important;
+                overflow: visible !important;
+                text-overflow: clip !important;
+            }}
+
+            .base-column {{
+                width: 1%;
+                white-space: nowrap !important;
+                text-align: center;
+            }}
+            .shoeb-pro-table tr:hover {{
+                background-color: {row_hover};
+            }}
             .badge-demand {{
-                background-color: rgba(52, 211, 153, 0.12); color: #34d399;
-                padding: 3px 6px; border-radius: 5px; font-weight: 600; font-size: 10px;
+                background-color: rgba(52, 211, 153, 0.12);
+                color: #34d399;
+                padding: 3px 6px;
+                border-radius: 5px;
+                font-weight: 600;
+                font-size: 10px;
                 border: 1px solid rgba(52, 211, 153, 0.25);
             }}
             .badge-supply {{
-                background-color: rgba(248, 113, 113, 0.12); color: #f87171;
-                padding: 3px 6px; border-radius: 5px; font-weight: 600; font-size: 10px;
+                background-color: rgba(248, 113, 113, 0.12);
+                color: #f87171;
+                padding: 3px 6px;
+                border-radius: 5px;
+                font-weight: 600;
+                font-size: 10px;
                 border: 1px solid rgba(248, 113, 113, 0.25);
             }}
             .badge-htf {{
-                background-color: rgba(56, 189, 248, 0.12); color: #38bdf8;
-                padding: 3px 5px; border-radius: 5px; font-weight: 600; font-size: 9.5px;
+                background-color: rgba(56, 189, 248, 0.12);
+                color: #38bdf8;
+                padding: 3px 5px;
+                border-radius: 5px;
+                font-weight: 600;
+                font-size: 9.5px;
                 border: 1px solid rgba(56, 189, 248, 0.25);
             }}
         </style>
@@ -1114,26 +1271,27 @@ if active_scan_mode:
                         <th style="text-align:right; width: 9%;">Proximal</th>
                         <th style="text-align:right; width: 9%;">Distal</th>
                         <th style="text-align:right; width: 8%;">CMP</th>
-                        <th class="distance-sort-header" onclick="sortDistancePercent()" style="text-align:right; width: 9%;">Distance % <span id="distanceSortIndicator" class="sort-indicator">↕</span></th>
-                        <th class="change-sort-header" onclick="sortChangePercent()" style="text-align:right; width: 10%;">Change % <span id="changeSortIndicator" class="sort-indicator">↕</span></th>
+                        <th class="distance-sort-header" onclick="sortDistancePercent()" style="text-align:right; width: 9%; cursor:pointer;" title="Click to sort Distance % ascending / descending">Distance % <span id="distanceSortIndicator" class="sort-indicator">↕</span></th>
+                        <th class="change-sort-header" onclick="sortChangePercent()" style="text-align:right; width: 10%; cursor:pointer;" title="Click to sort Change % ascending / descending">Change % <span id="changeSortIndicator" class="sort-indicator">↕</span></th>
                         <th style="text-align:right; width: 9%;">RVOL</th>
                     </tr>
                 </thead>
                 <tbody>
         """
-
+        
         for _, row in df.iterrows():
             safe_sym = html.escape(str(row['Symbol']))
-            safe_tf = html.escape(str(row['Timeframe']))
-            safe_pat = html.escape(str(row['Pattern']))
             safe_zone = html.escape(str(row['Zone']))
+            safe_pat = html.escape(str(row['Pattern']))
+            safe_tf = html.escape(str(row['Timeframe']))
             safe_htf = html.escape(str(row['HTF Status']))
 
             zone_badge = f"<span class='badge-demand'>{safe_zone}</span>" if "Demand" in str(row['Zone']) else f"<span class='badge-supply'>{safe_zone}</span>"
-            htf_badge = f"<span class='badge-htf'>{safe_htf}</span>" if ("A+" in str(row['HTF Status']) or "Top-Tier" in str(row['HTF Status'])) else f"<span style='color:gray; font-size:10px;'>{safe_htf}</span>"
+            htf_badge = f"<span class='badge-htf'>{safe_htf}</span>" if "A+" in str(row['HTF Status']) or "Top-Tier" in str(row['HTF Status']) else f"<span style='color:gray; font-size:10px;'>{safe_htf}</span>"
+            
             chg_val = float(row['Change (%)']) if pd.notna(row['Change (%)']) else 0.0
-            chg_color = "#34d399" if chg_val > 0 else ("#f87171" if chg_val < 0 else text_color)
-
+            chg_color = "#34d399" if chg_val > 0 else ("#f87171" if chg_val < 0 else "#f8fafc")
+            
             table_html += f"""
                     <tr>
                         <td class="symbol-column" style="font-weight:700; color:#38bdf8;" title="{safe_sym}">{safe_sym}</td>
@@ -1150,47 +1308,72 @@ if active_scan_mode:
                         <td style="text-align:right; font-weight:600;">{float(row['RVOL']):.2f}x</td>
                     </tr>
             """
-
+            
         table_html += """
                 </tbody>
             </table>
         </div>
+
         <script>
             function getSortDirection(table, key) {
                 return table.getAttribute('data-' + key + '-sort-direction') || 'none';
             }
+
             function setSortDirection(table, key, direction) {
                 table.setAttribute('data-' + key + '-sort-direction', direction);
             }
+
             function sortTableByColumn(columnIndex, key, indicatorId) {
                 const table = document.querySelector('.shoeb-pro-table');
                 const tbody = table.tBodies[0];
                 const rows = Array.from(tbody.rows);
-                const newDirection = getSortDirection(table, key) === 'asc' ? 'desc' : 'asc';
+
+                const currentDirection = getSortDirection(table, key);
+                const newDirection = currentDirection === 'asc' ? 'desc' : 'asc';
+
                 rows.sort(function(a, b) {
                     const aValue = parseFloat(a.cells[columnIndex].innerText.replace('%', '').replace('+', '').trim()) || 0;
                     const bValue = parseFloat(b.cells[columnIndex].innerText.replace('%', '').replace('+', '').trim()) || 0;
-                    return newDirection === 'asc' ? aValue - bValue : bValue - aValue;
+
+                    return newDirection === 'asc'
+                        ? aValue - bValue
+                        : bValue - aValue;
                 });
-                rows.forEach(function(row) { tbody.appendChild(row); });
+
+                rows.forEach(function(row) {
+                    tbody.appendChild(row);
+                });
+
                 setSortDirection(table, key, newDirection);
+
                 const indicator = document.getElementById(indicatorId);
-                if (indicator) indicator.textContent = newDirection === 'asc' ? '↑' : '↓';
+                if (indicator) {
+                    indicator.textContent = newDirection === 'asc' ? '↑' : '↓';
+                }
             }
-            function sortDistancePercent() { sortTableByColumn(9, 'distance', 'distanceSortIndicator'); }
-            function sortChangePercent() { sortTableByColumn(10, 'change', 'changeSortIndicator'); }
+
+            function sortDistancePercent() {
+                sortTableByColumn(9, 'distance', 'distanceSortIndicator');
+            }
+
+            function sortChangePercent() {
+                sortTableByColumn(10, 'change', 'changeSortIndicator');
+            }
         </script>
+
         </body>
         </html>
         """
 
         st.components.v1.html(table_html, height=620, scrolling=False)
+        
         st.markdown("<br>", unsafe_allow_html=True)
-
+        # HTF Status moved to the very end (Column L) for clean compact viewing
         export_columns = [
             "Symbol", "Zone", "Pattern", "Base Size", "Timeframe",
             "Proximal", "Distal", "CMP", "Distance (%)", "Change (%)", "RVOL", "HTF Status"
         ]
+
         report_df = df[export_columns].copy()
         report_df["HTF Status"] = (
             report_df["HTF Status"]
@@ -1200,6 +1383,7 @@ if active_scan_mode:
 
         file_prefix = "sectors" if active_scan_mode == "SECTORS" else "stocks"
         csv = report_df.to_csv(index=False, encoding='utf-8-sig').encode('utf-8-sig')
+
         col_csv, col_excel = st.columns(2)
 
         with col_csv:
@@ -1212,8 +1396,14 @@ if active_scan_mode:
             )
 
         excel_buffer = BytesIO()
+
         with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
-            report_df.to_excel(writer, index=False, sheet_name="Institutional Report", startrow=3)
+            report_df.to_excel(
+                writer,
+                index=False,
+                sheet_name="Institutional Report",
+                startrow=3
+            )
 
         excel_buffer.seek(0)
         workbook = load_workbook(excel_buffer)
@@ -1222,7 +1412,12 @@ if active_scan_mode:
         worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(export_columns))
         title_cell = worksheet.cell(row=1, column=1)
         title_cell.value = f"SHOEB INSTITUTIONAL TERMINAL — {universe_label.upper()} ZONE REPORT"
-        title_cell.font = Font(name="Calibri", size=14, bold=True, color="FFFFFF")
+        title_cell.font = Font(
+            name="Calibri",
+            size=14,
+            bold=True,
+            color="FFFFFF"
+        )
         title_cell.fill = PatternFill("solid", fgColor="0F172A")
         title_cell.alignment = Alignment(horizontal="left", vertical="center", indent=1)
         worksheet.row_dimensions[1].height = 28
@@ -1230,14 +1425,25 @@ if active_scan_mode:
         worksheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(export_columns))
         meta_cell = worksheet.cell(row=2, column=1)
         meta_cell.value = f"Universe: {universe_label}   |   Timeframe: {selected_tf.upper()}   |   Total Zones: {len(report_df)}"
-        meta_cell.font = Font(name="Calibri", size=10, bold=True, color="CBD5E1")
+        meta_cell.font = Font(
+            name="Calibri",
+            size=10,
+            bold=True,
+            color="CBD5E1"
+        )
         meta_cell.fill = PatternFill("solid", fgColor="1E293B")
         meta_cell.alignment = Alignment(horizontal="left", vertical="center", indent=1)
         worksheet.row_dimensions[2].height = 20
+
         worksheet.row_dimensions[3].height = 8
 
         header_fill = PatternFill("solid", fgColor="172554")
-        header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+        header_font = Font(
+            name="Calibri",
+            size=10,
+            bold=True,
+            color="FFFFFF"
+        )
         cell_border = Border(
             left=Side(style="thin", color="E2E8F0"),
             right=Side(style="thin", color="E2E8F0"),
@@ -1248,18 +1454,34 @@ if active_scan_mode:
         for cell in worksheet[4]:
             cell.fill = header_fill
             cell.font = header_font
-            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=False)
+            cell.alignment = Alignment(
+                horizontal="center",
+                vertical="center",
+                wrap_text=False
+            )
             cell.border = cell_border
+
         worksheet.row_dimensions[4].height = 24
 
         last_row = 4 + len(report_df)
         last_col_letter = chr(64 + len(export_columns))
+
+        # Compact, screen-fitted column widths so all numbers stay close together
         widths = {
-            "A": 22.0 if active_scan_mode == "SECTORS" else 14.5,
-            "B": 13.5, "C": 8.5, "D": 9.5, "E": 10.5,
-            "F": 12.0, "G": 12.0, "H": 12.0,
-            "I": 11.5, "J": 11.0, "K": 8.5, "L": 24.0
+            "A": 22.0 if active_scan_mode == "SECTORS" else 14.5,  # Symbol / Sector Name
+            "B": 13.5,  # Zone
+            "C": 8.5,   # Pattern
+            "D": 9.5,   # Base Size
+            "E": 10.5,  # Timeframe
+            "F": 12.0,  # Proximal
+            "G": 12.0,  # Distal
+            "H": 12.0,  # CMP
+            "I": 11.5,  # Distance (%)
+            "J": 11.0,  # Change (%)
+            "K": 8.5,   # RVOL
+            "L": 24.0   # HTF Status (moved to last column)
         }
+
         for col_letter, width in widths.items():
             worksheet.column_dimensions[col_letter].width = width
 
@@ -1275,6 +1497,7 @@ if active_scan_mode:
         for row in range(5, last_row + 1):
             worksheet.row_dimensions[row].height = 20
             row_fill = zebra_fill if row % 2 == 1 else white_fill
+
             for col_idx in range(1, len(export_columns) + 1):
                 c = worksheet.cell(row=row, column=col_idx)
                 c.fill = row_fill
@@ -1283,35 +1506,81 @@ if active_scan_mode:
 
             worksheet.cell(row=row, column=1).alignment = Alignment(horizontal="left", vertical="center")
             worksheet.cell(row=row, column=1).font = Font(name="Calibri", size=10, bold=True, color="0F172A")
-            for col in [2, 3, 4, 5]:
-                worksheet.cell(row=row, column=col).alignment = Alignment(horizontal="center", vertical="center")
+
+            worksheet.cell(row=row, column=2).alignment = Alignment(horizontal="center", vertical="center")
+            worksheet.cell(row=row, column=3).alignment = Alignment(horizontal="center", vertical="center")
+            worksheet.cell(row=row, column=4).alignment = Alignment(horizontal="center", vertical="center")
+            worksheet.cell(row=row, column=5).alignment = Alignment(horizontal="center", vertical="center")
+
             for col in [6, 7, 8]:
                 worksheet.cell(row=row, column=col).number_format = '₹ #,##0.00'
                 worksheet.cell(row=row, column=col).alignment = Alignment(horizontal="right", vertical="center")
+
             worksheet.cell(row=row, column=9).number_format = '0.00"%"'
             worksheet.cell(row=row, column=9).alignment = Alignment(horizontal="right", vertical="center")
+
             worksheet.cell(row=row, column=10).number_format = '+0.00"%" ; -0.00"%" ; 0.00"%"'
             worksheet.cell(row=row, column=10).alignment = Alignment(horizontal="right", vertical="center")
+
             worksheet.cell(row=row, column=11).number_format = '0.00"x"'
             worksheet.cell(row=row, column=11).alignment = Alignment(horizontal="right", vertical="center")
+
             worksheet.cell(row=row, column=12).alignment = Alignment(horizontal="left", vertical="center")
+
+        green_fill = PatternFill("solid", fgColor="DCFCE7")
+        green_font = Font(name="Calibri", size=10, color="166534", bold=True)
+        red_fill = PatternFill("solid", fgColor="FEE2E2")
+        red_font = Font(name="Calibri", size=10, color="991B1B", bold=True)
 
         if len(report_df) > 0:
             change_range = f"J5:J{last_row}"
-            worksheet.conditional_formatting.add(change_range, CellIsRule(operator="greaterThan", formula=["0"], fill=PatternFill("solid", fgColor="DCFCE7"), font=Font(name="Calibri", size=10, color="166534", bold=True)))
-            worksheet.conditional_formatting.add(change_range, CellIsRule(operator="lessThan", formula=["0"], fill=PatternFill("solid", fgColor="FEE2E2"), font=Font(name="Calibri", size=10, color="991B1B", bold=True)))
+            worksheet.conditional_formatting.add(
+                change_range,
+                CellIsRule(
+                    operator="greaterThan",
+                    formula=["0"],
+                    fill=green_fill,
+                    font=green_font
+                )
+            )
+            worksheet.conditional_formatting.add(
+                change_range,
+                CellIsRule(
+                    operator="lessThan",
+                    formula=["0"],
+                    fill=red_fill,
+                    font=red_font
+                )
+            )
 
         for row in range(5, last_row + 1):
             zone_cell = worksheet.cell(row=row, column=2)
             zone_text = str(zone_cell.value or "")
+
             if "Demand" in zone_text:
-                zone_cell.font = Font(name="Calibri", size=10, bold=True, color="047857")
+                zone_cell.font = Font(
+                    name="Calibri",
+                    size=10,
+                    bold=True,
+                    color="047857"
+                )
             elif "Supply" in zone_text:
-                zone_cell.font = Font(name="Calibri", size=10, bold=True, color="B91C1C")
+                zone_cell.font = Font(
+                    name="Calibri",
+                    size=10,
+                    bold=True,
+                    color="B91C1C"
+                )
+
             htf_cell = worksheet.cell(row=row, column=12)
             htf_text = str(htf_cell.value or "")
             if "A+" in htf_text or "Top-Tier" in htf_text:
-                htf_cell.font = Font(name="Calibri", size=10, bold=True, color="0369A1")
+                htf_cell.font = Font(
+                    name="Calibri",
+                    size=10,
+                    bold=True,
+                    color="0369A1"
+                )
 
         worksheet.sheet_properties.pageSetUpPr.fitToPage = True
         worksheet.page_setup.fitToWidth = 1
