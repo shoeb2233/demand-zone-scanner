@@ -288,26 +288,24 @@ st.markdown(f"""
 </style>
 """, unsafe_allow_html=True)
 
-# --- PERMANENT HARDCODED TOKEN (with sidebar override option if ever needed) ---
-DEFAULT_TOKEN = "eyJ0eXAiOiJKV1QiLCJrZXlfaWQiOiJza192MS4wIiwiYWxnIjoiSFMyNTYifQ.eyJzdWIiOiJIVTU0OTgiLCJqdGkiOiI2YTc5OGU2ZTBmZDM2ODI2MDg5NTJiNmQiLCJpc011bHRpQ2xpZW50IjpmYWxzZSwiaXNQbHVzUGxhbiI6dHJ1ZSwiaXNFeHRlbmRlZCI6dHJ1ZSwiaWF0IjoxNzg2MzUxMjE0LCJpc3MiOiJ1ZGFwaS1nYXRld2F5LXNlcnZpY2UiLCJleHAiOjE4MTc5MzUyMDB9.yXDWPFJwNAyTlQGzf_olWHdxxwG6q4blw1j0037WjQs"
+# --- PERMANENT HARDCODED TOKEN ---
+GLOBAL_TOKEN = "eyJ0eXAiOiJKV1QiLCJrZXlfaWQiOiJza192MS4wIiwiYWxnIjoiSFMyNTYifQ.eyJzdWIiOiJIVTU0OTgiLCJqdGkiOiI2YTc5OGU2ZTBmZDM2ODI2MDg5NTJiNmQiLCJpc011bHRpQ2xpZW50IjpmYWxzZSwiaXNQbHVzUGxhbiI6dHJ1ZSwiaXNFeHRlbmRlZCI6dHJ1ZSwiaWF0IjoxNzg2MzUxMjE0LCJpc3MiOiJ1ZGFwaS1nYXRld2F5LXNlcnZpY2UiLCJleHAiOjE4MTc5MzUyMDB9.yXDWPFJwNAyTlQGzf_olWHdxxwG6q4blw1j0037WjQs"
 
-# Thread-safe shared error tracking
-_error_lock = threading.Lock()
+# Thread-local persistent HTTP session
 _thread_local = threading.local()
 
-def get_http_session(token):
-    if not hasattr(_thread_local, "session") or getattr(_thread_local, "token", None) != token:
+def get_http_session():
+    if not hasattr(_thread_local, "session"):
         session = requests.Session()
         session.headers.update({
             'Accept': 'application/json',
-            'Authorization': f'Bearer {token}'
+            'Authorization': f'Bearer {GLOBAL_TOKEN}'
         })
         _thread_local.session = session
-        _thread_local.token = token
     return _thread_local.session
 
-def safe_api_get(url, token, timeout=12, retries=4):
-    session = get_http_session(token)
+def safe_api_get(url, timeout=12, retries=4):
+    session = get_http_session()
     last_status = None
     for attempt in range(retries + 1):
         try:
@@ -330,15 +328,15 @@ def safe_api_get(url, token, timeout=12, retries=4):
                 time.sleep(0.4 * (attempt + 1))
     return None, last_status
 
-def check_token_health(token):
+def check_token_health():
     today = datetime.date.today()
     frm = (today - datetime.timedelta(days=10)).isoformat()
     url = f"https://api.upstox.com/v2/historical-candle/NSE_EQ|INE002A01018/day/{today.isoformat()}/{frm}"
-    data, status = safe_api_get(url, token=token, timeout=10, retries=2)
+    data, status = safe_api_get(url, timeout=10, retries=2)
     if status == 200 and data and data.get("data"):
         return True, "OK"
     elif status == 401:
-        return False, "Upstox Access Token expired or invalid (401 Unauthorized). Please update token in sidebar."
+        return False, "Upstox Access Token expired or invalid (401 Unauthorized)."
     elif status == 429:
         return False, "Upstox API rate limit hit (429). Wait 30 seconds and try again."
     else:
@@ -539,7 +537,7 @@ def get_all_nse_sectors_and_thematic():
     return sorted(sector_list, key=lambda x: x[0])
 
 
-def fetch_monthly_base_df(instrument_key, token):
+def fetch_monthly_base_df(instrument_key):
     today_date = datetime.date.today()
     all_raw_candles = []
     chunk_end = today_date
@@ -548,7 +546,7 @@ def fetch_monthly_base_df(instrument_key, token):
     while chunk_end > earliest_limit:
         chunk_start = max(earliest_limit, chunk_end - datetime.timedelta(days=3600))
         url = f"https://api.upstox.com/v2/historical-candle/{instrument_key}/month/{chunk_end.isoformat()}/{chunk_start.isoformat()}"
-        data, _ = safe_api_get(url, token=token, timeout=12, retries=3)
+        data, _ = safe_api_get(url, timeout=12, retries=3)
         candles = data.get('data', {}).get('candles', []) if (data and data.get('data')) else []
         if not candles:
             break
@@ -610,11 +608,11 @@ def build_candles_from_monthly_df(df, interval, include_timestamp=False):
     return grouped[['open', 'high', 'low', 'close', 'volume']].astype(float).values.tolist()
 
 
-def get_upstox_historical_candles(instrument_key, interval, token, include_timestamp=False, monthly_cache=None):
+def get_upstox_historical_candles(instrument_key, interval, include_timestamp=False, monthly_cache=None):
     if interval in ["month", "3month", "6month", "12month"]:
         base_df = monthly_cache.get("df") if monthly_cache is not None else None
         if base_df is None:
-            base_df = fetch_monthly_base_df(instrument_key, token)
+            base_df = fetch_monthly_base_df(instrument_key)
             if monthly_cache is not None:
                 monthly_cache["df"] = base_df
         return build_candles_from_monthly_df(base_df, interval, include_timestamp=include_timestamp)
@@ -642,7 +640,7 @@ def get_upstox_historical_candles(instrument_key, interval, token, include_times
         from_date = (today_date - datetime.timedelta(days=730)).isoformat()
 
     url = f"https://api.upstox.com/v2/historical-candle/{instrument_key}/{api_interval}/{to_date}/{from_date}"
-    data, _ = safe_api_get(url, token=token, timeout=12, retries=3)
+    data, _ = safe_api_get(url, timeout=12, retries=3)
 
     if data and data.get('data') and data['data'].get('candles'):
         raw_candles = data['data']['candles']
@@ -819,11 +817,11 @@ def extract_zones(candles_data, scan_type, marking_style, cmp_price, is_higher_t
     return zones
 
 
-def scan_stock(symbol, key, interval, scan_type, marking_style, token):
+def scan_stock(symbol, key, interval, scan_type, marking_style):
     results = []
     try:
         monthly_cache = {}
-        raw_data_ts = get_upstox_historical_candles(key, interval, token=token, include_timestamp=True, monthly_cache=monthly_cache)
+        raw_data_ts = get_upstox_historical_candles(key, interval, include_timestamp=True, monthly_cache=monthly_cache)
         if not raw_data_ts or len(raw_data_ts) < 3:
             return results, f"No data: {symbol}"
 
@@ -864,7 +862,7 @@ def scan_stock(symbol, key, interval, scan_type, marking_style, token):
         htf_interval = htf_map.get(interval)
 
         if htf_interval:
-            htf_raw_ts = get_upstox_historical_candles(key, htf_interval, token=token, include_timestamp=True, monthly_cache=monthly_cache)
+            htf_raw_ts = get_upstox_historical_candles(key, htf_interval, include_timestamp=True, monthly_cache=monthly_cache)
             htf_closed_ts, htf_running_ts = filter_closed_candles(htf_raw_ts, htf_interval) if htf_raw_ts else ([], None)
             htf_candles = [[c[1], c[2], c[3], c[4]] for c in htf_closed_ts]
             htf_running_ohlc = [htf_running_ts[1], htf_running_ts[2], htf_running_ts[3], htf_running_ts[4]] if htf_running_ts else None
@@ -939,15 +937,6 @@ with st.sidebar:
     st.markdown(f"<p style='text-align:center; font-size:12px; color:gray; margin-top:10px;'>Theme: <b>{st.session_state.theme} Mode</b></p>", unsafe_allow_html=True)
     st.markdown("---")
 
-    with st.expander("🔑 Upstox API Token (Optional Override)"):
-        user_token = st.text_input("Paste new token if expired:", value="", type="password")
-    ACTIVE_TOKEN = user_token.strip() if user_token.strip() else DEFAULT_TOKEN
-
-    if st.button("🔄 Refresh Instrument Cache", use_container_width=True):
-        st.cache_data.clear()
-        st.success("Cache cleared! Fresh NSE list will load on next scan.")
-
-    st.markdown("---")
     scan_type = st.radio("What to Scan?", ["Demand & Supply", "Demand Zone Only", "Supply Zone Only"])
     st.markdown("<br>", unsafe_allow_html=True)
 
@@ -981,9 +970,9 @@ with st.sidebar:
 active_scan_mode = "STOCKS" if scan_stocks_button else ("SECTORS" if scan_sectors_button else None)
 
 if active_scan_mode:
-    # Pre-flight token health check so failures never look like "0 zones"
+    # Pre-flight API health check
     with st.spinner("Checking Upstox API connection..."):
-        is_ok, health_msg = check_token_health(ACTIVE_TOKEN)
+        is_ok, health_msg = check_token_health()
     if not is_ok:
         st.error(f"❌ Scan Stopped: {health_msg}")
         st.stop()
@@ -1008,7 +997,7 @@ if active_scan_mode:
     # Reduced max_workers to 4 for rock-solid Upstox rate-limit stability
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
         futures = {
-            executor.submit(scan_stock, sym, key, selected_tf, scan_type, marking_style, ACTIVE_TOKEN): sym
+            executor.submit(scan_stock, sym, key, selected_tf, scan_type, marking_style): sym
             for sym, key in instruments
         }
 
